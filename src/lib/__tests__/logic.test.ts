@@ -6,12 +6,13 @@ import {
   expensesByCategory,
   invoiceMonthFor,
   invoiceSummary,
+  monthSpending,
   monthSummary,
   monthlyNeeded,
 } from "../finance";
 import { buildCategorizer, importKey, looksLikeCardPayment } from "../import/categorize";
 import { decodeFile, parseDate, parseStatement } from "../import/parse";
-import { parseMoney, splitInstallments } from "../money";
+import { cents, parseMoney, splitInstallments } from "../money";
 import type { Account, Category, CreditCard, Transaction } from "../types";
 
 const tx = (p: Partial<Transaction>): Transaction => ({
@@ -330,5 +331,38 @@ describe("política de segurança de conteúdo", () => {
     expect(rule("object-src")).toBe("object-src 'none'");
     expect(rule("script-src")).not.toContain("unsafe-eval");
     expect(contentSecurityPolicy({ supabaseUrl: "não é url", dev: true })).toContain("connect-src 'self' https://challenges.cloudflare.com ws:");
+  });
+});
+
+describe("gastos do mês no painel inicial", () => {
+  const list = [
+    tx({ amount: 100, date: "2026-12-01" }),
+    tx({ amount: 50, date: "2026-12-02", card_id: "c1", invoice_month: "2027-01-01" }), // cartão conta pela data da compra
+    tx({ amount: 20, date: "2026-12-02", kind: "income", card_id: "c1", invoice_month: "2027-01-01" }), // estorno abate
+    tx({ amount: 300, date: "2026-12-20" }), // parcela agendada para depois de hoje
+    tx({ amount: 5000, date: "2026-12-01", kind: "income", account_id: "a1" }), // salário não é gasto
+    tx({ amount: 999, date: "2026-12-01", kind: "card_payment", account_id: "a1", card_id: "c1", invoice_month: "2026-12-01" }),
+    tx({ amount: 80, date: "2026-11-01" }),
+    tx({ amount: 40, date: "2026-11-02" }),
+    tx({ amount: 500, date: "2026-11-25" }),
+  ];
+
+  it("soma despesas do mês inteiro e compara até o mesmo dia no mês atual", () => {
+    const s = monthSpending(list, "2026-12-01", "2026-12-02");
+    expect(s.total).toBe(430); // 100 + 50 - 20 + 300
+    expect(s.count).toBe(3);
+    expect(s.dailyAverage).toBe(65); // (100 + 50 - 20) / 2 dias
+    expect(s.comparison).toEqual({ previousMonth: "2026-11-01", diff: 10, percent: 10 / 120, upToDay: 2 }); // 130 contra 120
+  });
+
+  it("em mês passado compara o mês inteiro", () => {
+    const s = monthSpending(list, "2026-11-01", "2026-12-02");
+    expect(s.total).toBe(620);
+    expect(s.dailyAverage).toBe(cents(620 / 30));
+    expect(s.comparison).toBeNull(); // outubro sem gastos
+  });
+
+  it("em mês futuro não calcula média", () => {
+    expect(monthSpending(list, "2027-01-01", "2026-12-02").dailyAverage).toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-import { addMonths, monthKey, parts, today, withDay } from "./dates";
+import { addMonths, daysInMonth, monthKey, parts, today, withDay } from "./dates";
 import { cents } from "./money";
 import type { Account, Category, CreditCard, Transaction } from "./types";
 
@@ -169,6 +169,60 @@ export function periodSummary(transactions: Transaction[]): MonthSummary {
 
 export function monthSummary(transactions: Transaction[], month: string): MonthSummary {
   return periodSummary(transactions.filter((t) => monthKey(t.date) === month));
+}
+
+export interface MonthSpending {
+  /** gastos do mês inteiro: despesas em conta e no cartão (pela data da compra), menos estornos */
+  total: number;
+  /** quantas despesas entraram no mês */
+  count: number;
+  /** média por dia até hoje (mês atual) ou no mês inteiro (meses passados); null em meses futuros */
+  dailyAverage: number | null;
+  /**
+   * Diferença para o mês anterior (positiva = gastou mais). No mês atual compara
+   * só até o mesmo dia (`upToDay`), para não pôr meio mês contra um mês inteiro.
+   * null quando o mês anterior não tem gastos para comparar.
+   */
+  comparison: { previousMonth: string; diff: number; percent: number; upToDay: number | null } | null;
+}
+
+/** Resumo dos gastos de um mês para o painel inicial. `now` é a data de hoje ("YYYY-MM-DD"). */
+export function monthSpending(transactions: Transaction[], month: string, now: string = today()): MonthSpending {
+  const thisMonth = monthKey(now);
+  const isCurrent = month === thisMonth;
+  const isFuture = month > thisMonth;
+  const day = parts(now).day;
+  const previousMonth = addMonths(month, -1);
+
+  let total = 0;
+  let toDate = 0;
+  let count = 0;
+  let previous = 0;
+  let previousToDate = 0;
+  for (const t of transactions) {
+    const key = monthKey(t.date);
+    const w = expenseWeight(t);
+    if (key === month) {
+      total += w;
+      if (t.date <= now) toDate += w;
+      if (t.kind === "expense") count += 1;
+    } else if (key === previousMonth) {
+      previous += w;
+      if (parts(t.date).day <= day) previousToDate += w;
+    }
+  }
+
+  const { year, month: m } = parts(month);
+  const dailyAverage = isFuture ? null : cents(isCurrent ? toDate / day : total / daysInMonth(year, m));
+
+  const current = isCurrent ? toDate : total;
+  const base = isCurrent ? previousToDate : previous;
+  const comparison =
+    base > 0.004
+      ? { previousMonth, diff: cents(current - base), percent: (current - base) / base, upToDay: isCurrent ? day : null }
+      : null;
+
+  return { total: cents(total), count, dailyAverage, comparison };
 }
 
 /**
