@@ -8,6 +8,24 @@ import { authErrorMessage, getSupabase } from "@/lib/supabase";
 // devolve para /entrar com um código (fluxo PKCE); o app troca o código pela
 // sessão e a tela de entrar segue para o início.
 
+/**
+ * O botão só aparece com NEXT_PUBLIC_GOOGLE_LOGIN=1 na Vercel. Ligue depois de
+ * configurar o Google no Supabase e no Google Cloud; antes disso, o botão levaria
+ * a uma página de erro do Supabase.
+ */
+export const googleLoginEnabled = ["1", "true"].includes(process.env.NEXT_PUBLIC_GOOGLE_LOGIN ?? "");
+
+/** Botão do Google e a linha "ou", ou nada se o login com o Google estiver desligado. */
+export function GoogleSignIn() {
+  if (!googleLoginEnabled) return null;
+  return (
+    <div className="mb-6 space-y-6">
+      <GoogleButton />
+      <OrDivider />
+    </div>
+  );
+}
+
 /** Mensagens próprias para os erros que o retorno do Google pode trazer na URL. */
 function oauthErrorMessage(code: string): string {
   // o texto do erro na URL não é exibido: qualquer um pode montar um link com texto falso
