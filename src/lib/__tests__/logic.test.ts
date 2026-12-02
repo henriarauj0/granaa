@@ -366,3 +366,20 @@ describe("gastos do mês no painel inicial", () => {
     expect(monthSpending(list, "2027-01-01", "2026-12-02").dailyAverage).toBeNull();
   });
 });
+
+describe("atalho pronto do iPhone", () => {
+  it("monta o link de conexão só com a chave pessoal", async () => {
+    const { shortcutConnectUrl } = await import("@/lib/shortcut");
+    const key = "a".repeat(64);
+    expect(shortcutConnectUrl(key)).toBe(`shortcuts://run-shortcut?name=Granaa%20Apple%20Pay&input=text&text=granaa-chave%3A${key}`);
+    expect(() => shortcutConnectUrl("x&url=https://outro.site")).toThrow();
+  });
+
+  it("aceita só links de atalho do iCloud para instalar", async () => {
+    const { shortcutInstallUrl } = await import("@/lib/shortcut");
+    expect(shortcutInstallUrl("https://www.icloud.com/shortcuts/abc123")).toBe("https://www.icloud.com/shortcuts/abc123");
+    expect(shortcutInstallUrl("https://icloud.com.golpe.test/shortcuts/abc")).toBeNull();
+    expect(shortcutInstallUrl("javascript:alert(1)")).toBeNull();
+    expect(shortcutInstallUrl("")).toBeNull();
+  });
+});

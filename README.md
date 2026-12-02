@@ -81,6 +81,7 @@ Abra o endereço no navegador do celular. No iPhone, use **Compartilhar → Adic
 | "Falta configurar o banco de dados" | As variáveis não estavam cadastradas no momento da compilação. Cadastre-as e faça um novo deploy. |
 | O endereço definitivo não muda depois de um deploy | O deploy foi feito como *Preview*. Em **Settings → Environments → Production**, confira se a branch de produção é a branch principal do repositório. |
 | O link de recuperação de senha abre o endereço errado | Ajuste **Site URL** e **Redirect URLs** no Supabase. |
+| A tela do Apple Pay não mostra "Configurar em 3 passos" | Falta `NEXT_PUBLIC_APPLE_SHORTCUT_URL` na Vercel com o link do iCloud do atalho "Granaa Apple Pay" (ou um novo deploy depois de criá-la). Só links `https://www.icloud.com/shortcuts/...` são aceitos. |
 | O botão "Continuar com o Google" não aparece | Falta a variável `NEXT_PUBLIC_GOOGLE_LOGIN=1` na Vercel (ou um novo deploy depois de criá-la). |
 | "Continuar com o Google" abre uma página de erro do Supabase | O Google não está ligado em **Authentication → Providers → Google**, ou falta `https://<seu-domínio>/entrar` em **Redirect URLs**. No Google Cloud, a URI de redirecionamento autorizada precisa ser `https://<projeto>.supabase.co/auth/v1/callback`. |
 

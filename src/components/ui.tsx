@@ -19,6 +19,11 @@ const variants: Record<Variant, string> = {
   danger: "bg-danger-soft text-expense hover:brightness-95",
 };
 
+/** Classes do botão, para links que precisam parecer botões. */
+export function buttonClass(variant: Variant = "primary", className = ""): string {
+  return `inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 font-semibold transition-colors disabled:opacity-50 ${variants[variant]} ${className}`;
+}
+
 export function Button({
   variant = "primary",
   className = "",
@@ -30,7 +35,7 @@ export function Button({
     <button
       {...props}
       disabled={props.disabled || loading}
-      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 font-semibold transition-colors disabled:opacity-50 ${variants[variant]} ${className}`}
+      className={buttonClass(variant, className)}
     >
       {loading ? <Spinner /> : null}
       {children}
