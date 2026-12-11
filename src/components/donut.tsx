@@ -51,8 +51,20 @@ function slicePath(a0: number, a1: number): string {
   ].join(" ");
 }
 
+/**
+ * Dois tons das categorias padrão ficam abaixo de 3:1 (o WCAG pede isso para
+ * gráficos): o âmbar no tema claro e o tijolo no escuro. Cada um troca por uma
+ * variável que muda com o tema.
+ */
+const THEMED: Record<string, string> = {
+  "#d9a21b": "var(--chart-amber)",
+  "#9a4a3a": "var(--chart-brick)",
+};
+
 /** Cores quase pretas somem no tema escuro; usa um cinza no lugar. */
 export function visible(color: string): string {
+  const themed = THEMED[color.toLowerCase()];
+  if (themed) return themed;
   const m = /^#([0-9a-f]{6})$/i.exec(color);
   if (!m) return color;
   const n = parseInt(m[1], 16);

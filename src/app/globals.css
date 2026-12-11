@@ -8,7 +8,8 @@
   --raised: #ffffff;
   --ink: #14201a;
   --ink-2: #47554d;
-  --muted: #6b786f;
+  /* texto secundário: 4,5:1 ou mais sobre o fundo da página, os cartões e os blocos cinza */
+  --muted: #616d65;
   --line: #dde1da;
   --brand: #0b6b45;
   --brand-strong: #08543a;
@@ -20,20 +21,24 @@
   --accent: #c6ef5e;
   --income: #0b7a4b;
   --expense: #b8392a;
-  --warning: #a86a00;
+  --warning: #9a6100;
   --warning-soft: #fbefd5;
   --danger-soft: #f8e1dd;
   --shadow: 0 1px 2px rgb(20 32 26 / 0.06), 0 4px 16px rgb(20 32 26 / 0.05);
-  /* cores dos gráficos, em ordem fixa (validadas para daltonismo) */
+  /* cores dos gráficos, em ordem fixa (validadas para daltonismo); cada uma tem
+     3:1 ou mais de contraste com o branco e com o cinza dos blocos */
   --series-1: #2a78d6;
-  --series-2: #eb6834;
-  --series-3: #1baf7a;
-  --series-4: #eda100;
-  --series-5: #e87ba4;
+  --series-2: #e95b22;
+  --series-3: #189b6c;
+  --series-4: #b87d00;
+  --series-5: #e2578b;
   --series-6: #008300;
   --series-7: #6250d6;
   --series-8: #e34948;
-  --series-other: #9aa39d;
+  --series-other: #808b84;
+  /* categorias com tom fixo que não alcança 3:1 neste tema (ver visible() em donut.tsx) */
+  --chart-amber: #b87d00;
+  --chart-brick: #9a4a3a;
   color-scheme: light;
 }
 
@@ -71,6 +76,8 @@
   --series-7: #9085e9;
   --series-8: #e66767;
   --series-other: #6b6b6b;
+  --chart-amber: #d9a21b;
+  --chart-brick: #c8705e;
   color-scheme: dark;
 }
 

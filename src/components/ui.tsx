@@ -409,7 +409,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   );
 }
 
-export const SWATCHES = ["#0B6B45", "#2F6FB0", "#7A4FB0", "#C2412D", "#E07A2E", "#D9A21B", "#3A8F8F", "#D2486B", "#14201A", "#8C9690"];
+export const SWATCHES = ["#0B6B45", "#2F6FB0", "#7A4FB0", "#C2412D", "#E07A2E", "#B87D00", "#3A8F8F", "#D2486B", "#14201A", "#8C9690"];
 
 export function ColorPicker({ value, onChange }: { value: string; onChange: (c: string) => void }) {
   return (
