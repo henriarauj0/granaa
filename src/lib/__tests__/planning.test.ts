@@ -147,3 +147,14 @@ describe("lançamentos gerados pela recorrência", () => {
     expect(rows[0].amount).toBe(55.9);
   });
 });
+
+describe("origem do lançamento", () => {
+  it("reconhece recorrência, atalho do Apple Pay e importação; o resto é manual", async () => {
+    const { transactionOrigin } = await import("../finance");
+    expect(transactionOrigin({ import_id: "rec:abc:2026-12", notes: null })).toBe("recorrente");
+    expect(transactionOrigin({ import_id: "acc1:fit:123", notes: null })).toBe("importado");
+    expect(transactionOrigin({ import_id: null, notes: "Registrado pelo atalho do Apple Pay" })).toBe("atalho");
+    expect(transactionOrigin({ import_id: null, notes: "Almoço com a equipe" })).toBeNull();
+    expect(transactionOrigin({ import_id: null, notes: null })).toBeNull();
+  });
+});

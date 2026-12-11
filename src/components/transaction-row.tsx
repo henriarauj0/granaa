@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowLeftRight, Check, CreditCard, Receipt } from "lucide-react";
+import { ArrowLeftRight, Check, CreditCard, FileUp, Receipt, Repeat, Smartphone } from "lucide-react";
 import Link from "next/link";
 import { shortDate } from "@/lib/dates";
-import { NO_CATEGORY, transactionSource } from "@/lib/finance";
+import { NO_CATEGORY, ORIGIN_LABEL, transactionOrigin, transactionSource, type TransactionOrigin } from "@/lib/finance";
 import type { Transaction } from "@/lib/types";
 import { useData } from "./data-provider";
 import { EntityIcon } from "./icons";
@@ -13,6 +13,14 @@ import { Money } from "./ui";
  * Um lançamento. Tocar abre a edição (onde também dá para excluir).
  * Com `onToggle`, a linha vira uma caixa de seleção, usada na exclusão em lote.
  */
+const ORIGIN_ICON: Record<TransactionOrigin, typeof Repeat> = { recorrente: Repeat, atalho: Smartphone, importado: FileUp };
+
+/** Selo pequeno que mostra o que o app fez sozinho; o rótulo vai para leitores de tela. */
+export function OriginMark({ origin }: { origin: TransactionOrigin }) {
+  const Icon = ORIGIN_ICON[origin];
+  return <Icon className="size-3 shrink-0" role="img" aria-label={ORIGIN_LABEL[origin]}>{<title>{ORIGIN_LABEL[origin]}</title>}</Icon>;
+}
+
 export function TransactionRow({
   t,
   showDate = false,
@@ -36,6 +44,8 @@ export function TransactionRow({
     t.kind === "income" ? "income" : t.kind === "expense" ? "expense" : "neutral";
   const Icon = t.kind === "transfer" ? ArrowLeftRight : t.kind === "card_payment" ? Receipt : card ? CreditCard : null;
   const kindName = t.kind === "transfer" ? "Transferência" : t.kind === "card_payment" ? "Pagamento de fatura" : NO_CATEGORY;
+
+  const origin = transactionOrigin(t);
 
   const selecting = onToggle !== undefined;
   const shell = `flex w-full items-center gap-3 text-left ${
@@ -72,6 +82,7 @@ export function TransactionRow({
         </span>
         <span className="flex items-center gap-1 truncate text-xs text-muted">
           {card && t.kind !== "card_payment" ? <CreditCard className="size-3 shrink-0" aria-label="Cartão" /> : null}
+          {origin ? <OriginMark origin={origin} /> : null}
           {[showDate ? shortDate(t.date) : null, category?.name ?? kindName, where].filter(Boolean).join(" · ")}
         </span>
       </span>

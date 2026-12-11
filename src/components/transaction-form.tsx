@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { createRecurringFromTransaction, createTransaction, deleteInstallmentGroup, deleteTransaction, updateTransaction } from "@/lib/api";
 import { addMonths, fullDate, isValidISODate, monthLabel, today } from "@/lib/dates";
-import { invoiceMonthFor } from "@/lib/finance";
+import { invoiceMonthFor, ORIGIN_LABEL, transactionOrigin } from "@/lib/finance";
 import { formatMoney, splitInstallments } from "@/lib/money";
 import type { Transaction, TransactionKind } from "@/lib/types";
 import { useData } from "./data-provider";
@@ -257,6 +257,12 @@ export function TransactionForm({ original }: { original?: Transaction }) {
           {installments > 1
             ? `Parcelas nas faturas de ${monthLabel(invoicePreview.first)} a ${monthLabel(invoicePreview.last)}.`
             : `Entra na fatura de ${monthLabel(invoicePreview.first)}.`}
+        </p>
+      ) : null}
+
+      {original && transactionOrigin(original) ? (
+        <p className="rounded-xl bg-surface-2 px-4 py-3 text-sm text-ink-2">
+          {ORIGIN_LABEL[transactionOrigin(original)!]}. As alterações valem só para este lançamento.
         </p>
       ) : null}
 

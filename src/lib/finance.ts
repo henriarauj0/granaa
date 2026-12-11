@@ -236,6 +236,27 @@ export function expenseWeight(t: Transaction): number {
   return 0;
 }
 
+export type TransactionOrigin = "recorrente" | "atalho" | "importado";
+
+/** Nome de cada origem, para o aviso na edição e o rótulo do ícone. */
+export const ORIGIN_LABEL: Record<TransactionOrigin, string> = {
+  recorrente: "Lançado automaticamente por uma recorrência",
+  atalho: "Registrado pelo atalho do Apple Pay",
+  importado: "Importado de um extrato",
+};
+
+/**
+ * Quem criou o lançamento, quando não foi digitado à mão. Sai dos campos que já
+ * existem: o import_id das recorrências começa com "rec:", o atalho do Apple Pay
+ * escreve a observação "Registrado pelo atalho..." e a importação grava o import_id.
+ */
+export function transactionOrigin(t: Pick<Transaction, "import_id" | "notes">): TransactionOrigin | null {
+  if (t.import_id?.startsWith("rec:")) return "recorrente";
+  if (t.import_id) return "importado";
+  if (t.notes?.startsWith("Registrado pelo atalho")) return "atalho";
+  return null;
+}
+
 /** Chave da categoria nos agrupamentos: o id ou "none" para sem categoria. */
 export const categoryKey = (t: Pick<Transaction, "category_id">) => t.category_id ?? "none";
 
