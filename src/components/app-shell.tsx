@@ -1,9 +1,10 @@
 "use client";
 
-import { ChartNoAxesColumn, CreditCard, Home, ListOrdered, Plus, Target } from "lucide-react";
+import { ChartNoAxesColumn, CreditCard, Home, ListOrdered, Plus, Target, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
+import { readPendingInvite } from "@/lib/invite";
 import { supabaseConfigured } from "@/lib/supabase";
 import { useAuth } from "./auth-provider";
 import { ConfigMissing } from "./config-missing";
@@ -25,6 +26,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (supabaseConfigured && !loading && !session) router.replace("/entrar");
+    // convite aberto antes de entrar: volta para ele depois do login
+    else if (session && readPendingInvite()) router.replace("/convite");
   }, [loading, session, router]);
 
   if (!supabaseConfigured) return <ConfigMissing />;
@@ -58,7 +61,30 @@ function DataGate({ children }: { children: ReactNode }) {
         <Button onClick={() => reload()}>Tentar de novo</Button>
       </div>
     );
-  return <>{children}</>;
+  return (
+    <>
+      <SharedBanner />
+      {children}
+    </>
+  );
+}
+
+/** Aviso fixo enquanto as finanças abertas são de outra pessoa. */
+function SharedBanner() {
+  const { session } = useAuth();
+  const { ledger, switchLedger } = useData();
+  if (!ledger.isShared || !session) return null;
+  return (
+    <div className="mb-4 flex items-center gap-3 rounded-2xl bg-brand-soft px-4 py-3 text-sm text-brand">
+      <Users className="size-4 shrink-0" />
+      <span className="min-w-0 flex-1 truncate">
+        Finanças de <strong>{ledger.ownerName}</strong>
+      </span>
+      <button type="button" onClick={() => switchLedger(session.user.id)} className="shrink-0 font-semibold underline">
+        Voltar às minhas
+      </button>
+    </div>
+  );
 }
 
 function BottomNav() {

@@ -1,7 +1,7 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { materializeRecurring } from "@/lib/api";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { listSharedWithMe, materializeRecurring, setLedgerOwner, type SharedLedger } from "@/lib/api";
 import { getSupabase } from "@/lib/supabase";
 import type {
   Account,
@@ -34,7 +34,20 @@ export interface AppData {
   planningReady: boolean;
 }
 
+/** De quem são as finanças abertas: as próprias ou as compartilhadas por alguém. */
+export interface LedgerState {
+  owner: string;
+  /** nome de quem compartilhou; null nas próprias finanças */
+  ownerName: string | null;
+  isShared: boolean;
+  /** finanças de outras pessoas que posso abrir */
+  shared: SharedLedger[];
+}
+
 interface DataState extends AppData {
+  ledger: LedgerState;
+  /** abre as finanças de outra pessoa (ou as próprias, com o próprio id) */
+  switchLedger: (ownerId: string) => void;
   loading: boolean;
   error: string | null;
   reload: () => Promise<void>;
@@ -62,7 +75,7 @@ const DataContext = createContext<DataState | null>(null);
 
 const num = (v: unknown) => (v == null ? 0 : Number(v));
 
-async function fetchAllTransactions(): Promise<Transaction[]> {
+async function fetchAllTransactions(owner: string): Promise<Transaction[]> {
   const supabase = getSupabase();
   const pageSize = 1000;
   const all: Transaction[] = [];
@@ -70,6 +83,7 @@ async function fetchAllTransactions(): Promise<Transaction[]> {
     const { data, error } = await supabase
       .from("transactions")
       .select("*")
+      .eq("user_id", owner)
       .order("date", { ascending: false })
       .order("created_at", { ascending: false })
       .range(from, from + pageSize - 1);
@@ -86,11 +100,16 @@ function isMissingTable(error: { code?: string; message?: string } | null): bool
   return error.code === "42P01" || error.code === "PGRST205" || /does not exist|schema cache/i.test(error.message ?? "");
 }
 
-async function fetchInvestments(): Promise<Pick<AppData, "investments" | "movements" | "investmentsReady">> {
+async function fetchInvestments(owner: string): Promise<Pick<AppData, "investments" | "movements" | "investmentsReady">> {
   const supabase = getSupabase();
   const [investments, movements] = await Promise.all([
-    supabase.from("investments").select("*").order("created_at"),
-    supabase.from("investment_movements").select("*").order("date", { ascending: false }).order("created_at", { ascending: false }),
+    supabase.from("investments").select("*").eq("user_id", owner).order("created_at"),
+    supabase
+      .from("investment_movements")
+      .select("*")
+      .eq("user_id", owner)
+      .order("date", { ascending: false })
+      .order("created_at", { ascending: false }),
   ]);
   if (isMissingTable(investments.error) || isMissingTable(movements.error)) {
     return { investments: [], movements: [], investmentsReady: false };
@@ -103,11 +122,11 @@ async function fetchInvestments(): Promise<Pick<AppData, "investments" | "moveme
   };
 }
 
-async function fetchPlanning(): Promise<Pick<AppData, "recurring" | "budgets" | "planningReady">> {
+async function fetchPlanning(owner: string): Promise<Pick<AppData, "recurring" | "budgets" | "planningReady">> {
   const supabase = getSupabase();
   const [recurring, budgets] = await Promise.all([
-    supabase.from("recurring_transactions").select("*").order("day_of_month").order("description"),
-    supabase.from("category_budgets").select("category_id, amount"),
+    supabase.from("recurring_transactions").select("*").eq("user_id", owner).order("day_of_month").order("description"),
+    supabase.from("category_budgets").select("category_id, amount").eq("user_id", owner),
   ]);
   if (isMissingTable(recurring.error) || isMissingTable(budgets.error)) {
     return { recurring: [], budgets: [], planningReady: false };
@@ -120,17 +139,22 @@ async function fetchPlanning(): Promise<Pick<AppData, "recurring" | "budgets" | 
   };
 }
 
-async function fetchAll(userId: string): Promise<AppData> {
+/**
+ * Carrega as finanças de `owner`. Com o compartilhamento, a regra do banco devolve
+ * também as finanças de quem compartilhou comigo; por isso toda consulta filtra
+ * pelo dono, para nunca misturar as duas.
+ */
+async function fetchAll(userId: string, owner: string): Promise<AppData> {
   const supabase = getSupabase();
   const [profile, accounts, cards, categories, goals, firstTransactions, invest, planning] = await Promise.all([
     supabase.from("profiles").select("id, full_name").eq("id", userId).maybeSingle(),
-    supabase.from("accounts").select("*").order("created_at"),
-    supabase.from("credit_cards").select("*").order("created_at"),
-    supabase.from("categories").select("*").order("name"),
-    supabase.from("goals").select("*").order("created_at"),
-    fetchAllTransactions(),
-    fetchInvestments(),
-    fetchPlanning(),
+    supabase.from("accounts").select("*").eq("user_id", owner).order("created_at"),
+    supabase.from("credit_cards").select("*").eq("user_id", owner).order("created_at"),
+    supabase.from("categories").select("*").eq("user_id", owner).order("name"),
+    supabase.from("goals").select("*").eq("user_id", owner).order("created_at"),
+    fetchAllTransactions(owner),
+    fetchInvestments(owner),
+    fetchPlanning(owner),
   ]);
   for (const r of [profile, accounts, cards, categories, goals]) if (r.error) throw r.error;
   const cardList = (cards.data as CreditCard[]).map((c) => ({ ...c, limit_amount: num(c.limit_amount) }));
@@ -140,7 +164,7 @@ async function fetchAll(userId: string): Promise<AppData> {
   let recurring = planning.recurring;
   try {
     if ((await materializeRecurring(recurring, cardList)) > 0) {
-      const [fresh, again] = await Promise.all([fetchAllTransactions(), fetchPlanning()]);
+      const [fresh, again] = await Promise.all([fetchAllTransactions(owner), fetchPlanning(owner)]);
       transactions = fresh;
       recurring = again.recurring;
     }
@@ -165,18 +189,38 @@ async function fetchAll(userId: string): Promise<AppData> {
   };
 }
 
+const ledgerKey = (userId: string) => `granaa-financas:${userId}`;
+
+function readStoredOwner(userId: string): string | null {
+  try {
+    return localStorage.getItem(ledgerKey(userId));
+  } catch {
+    return null;
+  }
+}
+
 export function DataProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
   const [data, setData] = useState<AppData>(empty);
+  const [ledger, setLedger] = useState<LedgerState>({ owner: userId ?? "", ownerName: null, isShared: false, shared: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // dono pedido pela troca de finanças, antes de a carga confirmar o acesso
+  const wantedOwner = useRef<string | null>(null);
 
   const reload = useCallback(async () => {
     if (!userId) return;
     try {
-      const next = await fetchAll(userId);
+      const shared = await listSharedWithMe(userId).catch(() => [] as SharedLedger[]);
+      const wanted = wantedOwner.current ?? readStoredOwner(userId);
+      const sharedOne = shared.find((l) => l.owner_id === wanted);
+      // só abre finanças alheias se o acesso ainda existe
+      const owner = sharedOne ? sharedOne.owner_id : userId;
+      setLedgerOwner(sharedOne ? owner : null);
+      const next = await fetchAll(userId, owner);
       setData(next);
+      setLedger({ owner, ownerName: sharedOne?.name ?? null, isShared: !!sharedOne, shared });
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Não foi possível carregar seus dados.");
@@ -192,9 +236,27 @@ export function DataProvider({ children }: { children: ReactNode }) {
     reload();
   }, [userId, reload]);
 
+  const switchLedger = useCallback(
+    (ownerId: string) => {
+      if (!userId) return;
+      wantedOwner.current = ownerId;
+      try {
+        if (ownerId === userId) localStorage.removeItem(ledgerKey(userId));
+        else localStorage.setItem(ledgerKey(userId), ownerId);
+      } catch {
+        // sem armazenamento local: a troca vale até fechar o app
+      }
+      setLoading(true);
+      reload();
+    },
+    [userId, reload],
+  );
+
   const value = useMemo<DataState>(
     () => ({
       ...data,
+      ledger,
+      switchLedger,
       loading,
       error,
       reload,
@@ -202,7 +264,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       accountById: new Map(data.accounts.map((a) => [a.id, a])),
       cardById: new Map(data.cards.map((c) => [c.id, c])),
     }),
-    [data, loading, error, reload],
+    [data, ledger, switchLedger, loading, error, reload],
   );
 
   return <DataContext value={value}>{children}</DataContext>;

@@ -383,3 +383,14 @@ describe("atalho pronto do iPhone", () => {
     expect(shortcutInstallUrl("")).toBeNull();
   });
 });
+
+describe("link de convite", () => {
+  it("leva o código no fragmento e só aceita o formato gerado pelo banco", async () => {
+    const { inviteCodeFromHash, inviteLink } = await import("@/lib/invite");
+    const code = "f".repeat(64);
+    expect(inviteLink("https://granaa.app", code)).toBe(`https://granaa.app/convite#c=${code}`);
+    expect(inviteCodeFromHash(`#c=${code}`)).toBe(code);
+    expect(inviteCodeFromHash("#c=../../x")).toBeNull();
+    expect(inviteCodeFromHash("#access_token=abc")).toBeNull();
+  });
+});

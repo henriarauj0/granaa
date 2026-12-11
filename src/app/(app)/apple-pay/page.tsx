@@ -18,7 +18,7 @@ function when(iso: string | null): string {
 }
 
 export default function ApplePayPage() {
-  const { accounts } = useData();
+  const { accounts, ledger } = useData();
   const active = accounts.filter((a) => !a.archived);
   const [status, setStatus] = useState<ShortcutStatus | null>(null);
   const [account, setAccount] = useState("");
@@ -84,6 +84,21 @@ export default function ApplePayPage() {
     } finally {
       setBusy(false);
     }
+  }
+
+  if (ledger.isShared) {
+    return (
+      <>
+        <PageHeader title="Apple Pay" back="/mais" />
+        <div className="card">
+          <EmptyState
+            icon={<Smartphone className="size-6" />}
+            title="O atalho é pessoal"
+            text={`Ele registra compras só nas suas finanças. Para configurar, volte às suas finanças pelo aviso no topo; as finanças de ${ledger.ownerName} continuam com o atalho de quem as compartilhou.`}
+          />
+        </div>
+      </>
+    );
   }
 
   if (status && !status.ready) {

@@ -14,7 +14,7 @@ import { formatMoney } from "@/lib/money";
 import { upcomingDues } from "@/lib/recurring";
 
 export default function InicioPage() {
-  const { profile, cards, transactions, goals, categories, budgets, recurring, planningReady } = useData();
+  const { profile, cards, transactions, goals, categories, budgets, recurring, planningReady, ledger, switchLedger } = useData();
   const [month, setMonth] = useState(currentMonth());
 
   const firstName = profile?.full_name?.split(" ")[0] ?? "";
@@ -34,7 +34,22 @@ export default function InicioPage() {
       <header className="flex items-center justify-between">
         <div>
           <p className="text-sm text-muted">Olá{firstName ? `, ${firstName}` : ""}</p>
-          <h1 className="text-[28px] font-medium tracking-tight">Seus gastos</h1>
+          <h1 className="text-[28px] font-medium tracking-tight">{ledger.isShared ? `Gastos de ${ledger.ownerName?.split(" ")[0]}` : "Seus gastos"}</h1>
+          {ledger.shared.length > 0 ? (
+            <select
+              aria-label="Finanças abertas"
+              className="mt-1 rounded-full border border-line bg-surface px-3 py-1 text-sm text-ink-2"
+              value={ledger.owner}
+              onChange={(e) => switchLedger(e.target.value)}
+            >
+              <option value={profile?.id ?? ""}>Minhas finanças</option>
+              {ledger.shared.map((l) => (
+                <option key={l.owner_id} value={l.owner_id}>
+                  Finanças de {l.name}
+                </option>
+              ))}
+            </select>
+          ) : null}
         </div>
         <Link href="/mais" aria-label="Mais opções" title="Mais opções" className={`size-12 ${ROUND}`}>
           <Menu className="size-5" />

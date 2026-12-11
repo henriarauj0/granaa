@@ -17,6 +17,19 @@ import type {
   TransactionKind,
 } from "./types";
 
+// Dono das finanças abertas no app. Quando alguém está nas finanças compartilhadas
+// por outra pessoa, tudo o que cria é gravado em nome do dono (a regra do banco
+// confere se ele tem esse acesso).
+let ledgerOwner: string | null = null;
+
+export function setLedgerOwner(id: string | null) {
+  ledgerOwner = id;
+}
+
+function owned<T extends object>(row: T): T {
+  return ledgerOwner ? { ...row, user_id: ledgerOwner } : row;
+}
+
 function check<T>(res: { data: T; error: { message: string } | null }): T {
   if (res.error) throw new Error(translateDbError(res.error.message));
   return res.data;
@@ -32,6 +45,8 @@ function translateDbError(message: string): string {
   if (/recurring_transactions|category_budgets/.test(message) && /does not exist|schema cache/.test(message))
     return "Para usar recorrentes e limites, rode no Supabase a migração supabase/migrations/20261211000000_recorrentes_e_orcamentos.sql.";
   if (message.includes("recurring_source")) return "Escolha uma conta ou um cartão.";
+  if (/criar_convite|aceitar_convite|ver_convite|ledger_members/.test(message) && /does not exist|schema cache|Could not find/.test(message))
+    return "Para compartilhar, rode no Supabase a migração supabase/migrations/20261212000000_compartilhamento.sql.";
   if (/'icon' column|column .*icon/i.test(message))
     return "Para guardar ícones, rode no Supabase a migração supabase/migrations/20261125000000_icones.sql.";
   return message;
@@ -93,7 +108,7 @@ export function buildTransactionRows(input: TransactionInput, card: CreditCard |
 
 export async function createTransaction(input: TransactionInput, card: CreditCard | null) {
   const rows = buildTransactionRows(input, card);
-  check(await getSupabase().from("transactions").insert(rows));
+  check(await getSupabase().from("transactions").insert(rows.map(owned)));
 }
 
 /** Edita um único lançamento (inclusive uma parcela isolada). */
@@ -145,7 +160,7 @@ export async function insertImported(rows: NewTransaction[]): Promise<number> {
     const data = check(
       await supabase
         .from("transactions")
-        .upsert(chunk, { onConflict: "user_id,import_id", ignoreDuplicates: true })
+        .upsert(chunk.map(owned), { onConflict: "user_id,import_id", ignoreDuplicates: true })
         .select("id"),
     );
     inserted += data?.length ?? 0;
@@ -166,7 +181,7 @@ type AccountInput = Pick<Account, "name" | "type" | "color"> &
 export async function saveAccount(input: AccountInput, id?: string) {
   const supabase = getSupabase();
   if (id) check(await supabase.from("accounts").update(input).eq("id", id));
-  else check(await supabase.from("accounts").insert(input));
+  else check(await supabase.from("accounts").insert(owned(input)));
 }
 export async function setAccountArchived(id: string, archived: boolean) {
   check(await getSupabase().from("accounts").update({ archived }).eq("id", id));
@@ -179,7 +194,7 @@ type CardInput = Pick<CreditCard, "name" | "limit_amount" | "closing_day" | "due
 export async function saveCard(input: CardInput, id?: string) {
   const supabase = getSupabase();
   if (id) check(await supabase.from("credit_cards").update(input).eq("id", id));
-  else check(await supabase.from("credit_cards").insert(input));
+  else check(await supabase.from("credit_cards").insert(owned(input)));
 }
 export async function setCardArchived(id: string, archived: boolean) {
   check(await getSupabase().from("credit_cards").update({ archived }).eq("id", id));
@@ -195,7 +210,7 @@ export async function saveCategory(input: CategoryInput, id?: string): Promise<s
     check(await supabase.from("categories").update(input).eq("id", id));
     return id;
   }
-  const created = check(await supabase.from("categories").insert(input).select("id").single());
+  const created = check(await supabase.from("categories").insert(owned(input)).select("id").single());
   return (created as { id: string }).id;
 }
 export async function deleteCategory(id: string) {
@@ -206,7 +221,7 @@ type GoalInput = Pick<Goal, "name" | "target_amount" | "deadline" | "color"> & W
 export async function saveGoal(input: GoalInput, id?: string) {
   const supabase = getSupabase();
   if (id) check(await supabase.from("goals").update(input).eq("id", id));
-  else check(await supabase.from("goals").insert(input));
+  else check(await supabase.from("goals").insert(owned(input)));
 }
 export async function setGoalSaved(id: string, saved: number) {
   check(await getSupabase().from("goals").update({ saved_amount: cents(Math.max(0, saved)) }).eq("id", id));
@@ -227,7 +242,7 @@ export async function saveInvestment(input: InvestmentInput, id?: string): Promi
     check(await supabase.from("investments").update(input).eq("id", id));
     return id;
   }
-  const row = check(await supabase.from("investments").insert(input).select("id").single());
+  const row = check(await supabase.from("investments").insert(owned(input)).select("id").single());
   return (row as { id: string }).id;
 }
 export async function deleteInvestment(id: string) {
@@ -239,7 +254,7 @@ export async function saveMovement(input: MovementInput, id?: string) {
   const supabase = getSupabase();
   const row = { ...input, amount: cents(input.amount) };
   if (id) check(await supabase.from("investment_movements").update(row).eq("id", id));
-  else check(await supabase.from("investment_movements").insert(row));
+  else check(await supabase.from("investment_movements").insert(owned(row)));
 }
 export async function deleteMovement(id: string) {
   check(await getSupabase().from("investment_movements").delete().eq("id", id));
@@ -320,7 +335,7 @@ export async function saveRecurring(input: RecurringInput, id?: string): Promise
     check(await supabase.from("recurring_transactions").update(row).eq("id", id));
     return id;
   }
-  const created = check(await supabase.from("recurring_transactions").insert(row).select("id").single());
+  const created = check(await supabase.from("recurring_transactions").insert(owned(row)).select("id").single());
   return (created as { id: string }).id;
 }
 
@@ -392,7 +407,7 @@ export async function createRecurringFromTransaction(input: TransactionInput, ca
     notes: input.notes,
   });
   const [row] = buildTransactionRows({ ...input, installments: 1 }, card);
-  check(await getSupabase().from("transactions").insert({ ...row, import_id: recurringImportId(id, month) }));
+  check(await getSupabase().from("transactions").insert(owned({ ...row, import_id: recurringImportId(id, month) })));
   check(await getSupabase().from("recurring_transactions").update({ last_generated_month: month }).eq("id", id));
 }
 
@@ -404,10 +419,80 @@ export async function createRecurringFromTransaction(input: TransactionInput, ca
 export async function saveBudget(categoryId: string, amount: number | null) {
   const supabase = getSupabase();
   if (!amount || amount <= 0) {
-    check(await supabase.from("category_budgets").delete().eq("category_id", categoryId));
+    let del = supabase.from("category_budgets").delete().eq("category_id", categoryId);
+    if (ledgerOwner) del = del.eq("user_id", ledgerOwner);
+    check(await del);
     return;
   }
-  check(await supabase.from("category_budgets").upsert({ category_id: categoryId, amount: cents(amount) }, { onConflict: "user_id,category_id" }));
+  check(await supabase.from("category_budgets").upsert(owned({ category_id: categoryId, amount: cents(amount) }), { onConflict: "user_id,category_id" }));
 }
 
 export type { CategoryBudget };
+
+// ---------------------------------------------------------------------------
+// Compartilhamento
+// ---------------------------------------------------------------------------
+
+export interface LedgerMember {
+  member_id: string;
+  member_email: string;
+  created_at: string;
+}
+
+export interface SharedLedger {
+  owner_id: string;
+  name: string;
+}
+
+/** Gera um convite de uso único (vale 7 dias) e devolve o código. */
+export async function createInvite(): Promise<string> {
+  return check(await getSupabase().rpc("criar_convite")) as string;
+}
+
+export async function viewInvite(code: string): Promise<{ dono: string; proprio: boolean }> {
+  return check(await getSupabase().rpc("ver_convite", { codigo: code })) as { dono: string; proprio: boolean };
+}
+
+export async function acceptInvite(code: string): Promise<string> {
+  const res = check(await getSupabase().rpc("aceitar_convite", { codigo: code })) as { dono_id: string };
+  return res.dono_id;
+}
+
+/** Quem tem acesso às minhas finanças. */
+export async function listMembers(myId: string): Promise<LedgerMember[]> {
+  const { data, error } = await getSupabase()
+    .from("ledger_members")
+    .select("member_id, member_email, created_at")
+    .eq("owner_id", myId)
+    .order("created_at");
+  if (error) throw new Error(translateDbError(error.message));
+  return data as LedgerMember[];
+}
+
+/** Finanças de outras pessoas que eu posso abrir (vazio se a migração não foi rodada). */
+export async function listSharedWithMe(myId: string): Promise<SharedLedger[]> {
+  const supabase = getSupabase();
+  const { data, error } = await supabase.from("ledger_members").select("owner_id").eq("member_id", myId);
+  if (error) {
+    if (error.code === "42P01" || error.code === "PGRST205" || /does not exist|schema cache/i.test(error.message)) return [];
+    throw new Error(translateDbError(error.message));
+  }
+  const ids = (data as Array<{ owner_id: string }>).map((r) => r.owner_id);
+  if (ids.length === 0) return [];
+  const profiles = check(await supabase.from("profiles").select("id, full_name").in("id", ids)) as Array<{ id: string; full_name: string }>;
+  const names = new Map(profiles.map((p) => [p.id, p.full_name]));
+  return ids.map((id) => ({ owner_id: id, name: names.get(id)?.trim() || "Sem nome" }));
+}
+
+export async function removeMember(myId: string, memberId: string) {
+  check(await getSupabase().from("ledger_members").delete().eq("owner_id", myId).eq("member_id", memberId));
+}
+
+export async function leaveLedger(ownerId: string, myId: string) {
+  check(await getSupabase().from("ledger_members").delete().eq("owner_id", ownerId).eq("member_id", myId));
+}
+
+/** Cancela os convites ainda não usados. */
+export async function cancelInvites(myId: string) {
+  check(await getSupabase().from("ledger_invites").delete().eq("owner_id", myId).is("used_at", null));
+}

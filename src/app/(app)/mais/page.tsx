@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Landmark, LogOut, Repeat, Smartphone, Tags, Upload } from "lucide-react";
+import { ChevronRight, Landmark, LogOut, Repeat, Smartphone, Tags, Upload, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -17,6 +17,7 @@ const LINKS = [
   { href: "/categorias", label: "Categorias", text: "Organize receitas, despesas e limites por mês", icon: Tags },
   { href: "/importar", label: "Importar extrato", text: "Arquivos OFX, CSV ou XLS do banco", icon: Upload },
   { href: "/apple-pay", label: "Apple Pay", text: "Registrar compras por aproximação no iPhone", icon: Smartphone },
+  { href: "/compartilhar", label: "Compartilhar", text: "Dar acesso às suas finanças a outra pessoa", icon: Users },
 ];
 
 export default function MaisPage() {

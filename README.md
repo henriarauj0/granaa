@@ -71,7 +71,7 @@ O arquivo é lido no próprio aparelho. Só os lançamentos que você confirmar 
 
 ## Privacidade e segurança
 
-Cada pessoa tem a sua conta e enxerga apenas os próprios dados. Essa separação é garantida no banco de dados por Row Level Security do Postgres, e não só pelo app. Uma pessoa não consegue ler, alterar nem vincular lançamentos às contas, cartões ou categorias de outra. O app guarda apenas o que você digita ou importa e não se conecta às suas contas bancárias.
+Cada pessoa tem a sua conta e enxerga apenas os próprios dados, a menos que dê acesso a alguém em **Mais → Compartilhar**. O acesso é por um link de convite de uso único, que vale 7 dias; quem aceita vê e edita as finanças de quem convidou (menos o atalho do Apple Pay), quem convidou vê o e-mail de quem entrou, e os dois podem desfazer o acesso a qualquer momento. Essa separação é garantida no banco de dados por Row Level Security do Postgres, e não só pelo app. Uma pessoa não consegue ler, alterar nem vincular lançamentos às contas, cartões ou categorias de outra. O app guarda apenas o que você digita ou importa e não se conecta às suas contas bancárias.
 
 ## Instalação no celular
 
