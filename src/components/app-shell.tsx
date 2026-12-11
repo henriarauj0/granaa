@@ -10,6 +10,7 @@ import { useAuth } from "./auth-provider";
 import { ConfigMissing } from "./config-missing";
 import { DataProvider, useData } from "./data-provider";
 import { LogoMark } from "./logo";
+import { Toaster } from "./toast";
 import { Button, ErrorBox } from "./ui";
 
 const NAV = [
@@ -39,6 +40,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <DataGate>{children}</DataGate>
       </div>
       <BottomNav />
+      <Toaster />
     </DataProvider>
   );
 }
@@ -51,9 +53,30 @@ function Splash() {
   );
 }
 
+/** Esboço da tela enquanto os dados chegam: mostra onde cada bloco vai aparecer. */
+function PageSkeleton() {
+  const block = "animate-pulse rounded-3xl bg-line";
+  return (
+    <div role="status" aria-busy="true" className="space-y-5">
+      <span className="sr-only">Carregando seus dados…</span>
+      <div className="flex items-center justify-between" aria-hidden>
+        <div className="space-y-2">
+          <div className="h-3.5 w-20 animate-pulse rounded-full bg-line" />
+          <div className="h-8 w-48 animate-pulse rounded-xl bg-line" />
+        </div>
+        <div className="size-12 animate-pulse rounded-full bg-line" />
+      </div>
+      <div className={`${block} h-12 rounded-full`} aria-hidden />
+      <div className={`${block} h-40`} aria-hidden />
+      <div className={`${block} h-20`} aria-hidden />
+      <div className={`${block} h-56`} aria-hidden />
+    </div>
+  );
+}
+
 function DataGate({ children }: { children: ReactNode }) {
   const { loading, error, reload } = useData();
-  if (loading) return <Splash />;
+  if (loading) return <PageSkeleton />;
   if (error)
     return (
       <div className="space-y-4 py-10">

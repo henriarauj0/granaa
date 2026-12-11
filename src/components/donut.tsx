@@ -118,7 +118,7 @@ export function Donut({
   return (
     <div className="flex items-center gap-3 min-[400px]:gap-4">
       <div className="relative size-33 shrink-0 min-[400px]:size-39">
-        <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="size-full" role="group" aria-label={label}>
+        <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="donut-in size-full" role="group" aria-label={label}>
           {data.length === 1 ? (
             <circle
               cx={SIZE / 2}

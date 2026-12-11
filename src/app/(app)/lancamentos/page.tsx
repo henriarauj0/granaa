@@ -6,6 +6,7 @@ import { Suspense, useMemo, useState } from "react";
 import { useData } from "@/components/data-provider";
 import { categorySlices, Donut } from "@/components/donut";
 import { ExportSheet } from "@/components/export-sheet";
+import { toast } from "@/components/toast";
 import { TransactionRow } from "@/components/transaction-row";
 import { Button, EmptyState, ErrorBox, Field, Money, PageHeader, PeriodSwitcher, Pills, ROUND, RoundAction, Segmented, Sheet, SummaryStrip } from "@/components/ui";
 import { deleteTransactions, setTransactionsCategory } from "@/lib/api";
@@ -77,6 +78,8 @@ function Lancamentos() {
   const [recategorizing, setRecategorizing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // linhas que acabaram de ser apagadas e estão saindo da lista
+  const [leaving, setLeaving] = useState<Set<string>>(new Set());
 
   // todos os filtros menos a categoria: base do gráfico, que serve para escolher a categoria
   const base = useMemo(() => {
@@ -160,9 +163,17 @@ function Lancamentos() {
     setBusy(true);
     setError(null);
     try {
-      await deleteTransactions(chosen.map((t) => t.id));
+      const ids = chosen.map((t) => t.id);
+      await deleteTransactions(ids);
+      // as linhas saem da lista antes de a lista ser recarregada (sem espera se a pessoa pediu menos movimento)
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        setLeaving(new Set(ids));
+        await new Promise((resolve) => setTimeout(resolve, 240));
+      }
       await reload();
+      setLeaving(new Set());
       stopSelecting();
+      toast(ids.length === 1 ? "Lançamento excluído" : `${ids.length} lançamentos excluídos`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível excluir.");
     } finally {
@@ -327,13 +338,14 @@ function Lancamentos() {
                 </div>
                 <div className="space-y-2">
                   {list.map((t) => (
-                    <TransactionRow
-                      key={t.id}
-                      t={t}
-                      boxed
-                      selected={selecting ? selected.has(t.id) : undefined}
-                      onToggle={selecting ? toggle : undefined}
-                    />
+                    <div key={t.id} className={leaving.has(t.id) ? "row-out" : undefined}>
+                      <TransactionRow
+                        t={t}
+                        boxed
+                        selected={selecting ? selected.has(t.id) : undefined}
+                        onToggle={selecting ? toggle : undefined}
+                      />
+                    </div>
                   ))}
                 </div>
               </section>

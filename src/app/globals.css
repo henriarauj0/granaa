@@ -213,9 +213,70 @@ body {
 .phrase-in {
   animation: fade-in 0.3s ease-out;
 }
+
+/* Barra de progresso: cresce de zero até o valor quando aparece na tela. */
+@keyframes bar-fill {
+  from {
+    width: 0;
+  }
+}
+.bar-fill {
+  animation: bar-fill 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* Rosca: aparece uma vez, girando um pouco, ao abrir a tela. */
+@keyframes donut-in {
+  from {
+    opacity: 0;
+    transform: rotate(-14deg) scale(0.94);
+  }
+}
+.donut-in {
+  animation: donut-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transform-origin: center;
+}
+
+/* Aviso curto depois de salvar ou apagar. */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.toast-in {
+  animation: toast-in 0.2s ease-out;
+}
+
+/* Linha apagada sai da lista em vez de sumir de uma vez. */
+@keyframes row-out {
+  from {
+    max-height: 6rem;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-16px);
+    max-height: 0;
+    padding-block: 0;
+    margin-block: 0;
+  }
+}
+.row-out {
+  overflow: hidden;
+  animation: row-out 0.22s ease-in forwards;
+}
+
+/* Quem pediu menos movimento no aparelho não vê animação nem transição.
+   O círculo girando de "carregando" fica: é a única indicação de que algo está
+   acontecendo, e girar é o que ele faz. */
 @media (prefers-reduced-motion: reduce) {
-  .sheet-in,
-  .phrase-in {
-    animation: none;
+  *:not(.animate-spin),
+  *:not(.animate-spin)::before,
+  *:not(.animate-spin)::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
   }
 }

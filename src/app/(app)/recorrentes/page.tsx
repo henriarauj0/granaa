@@ -3,6 +3,7 @@
 import { CalendarPlus, DatabaseZap, Plus, Repeat, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useData } from "@/components/data-provider";
+import { toast } from "@/components/toast";
 import { Button, EmptyState, ErrorBox, Field, IconButton, MoneyInput, PageHeader, Segmented, Sheet, StatStrip } from "@/components/ui";
 import { deleteRecurring, saveRecurring } from "@/lib/api";
 import { currentMonth, isValidISODate, monthLabel, shortDate } from "@/lib/dates";
@@ -155,12 +156,13 @@ function RecurringForm({ original, onDone }: { original?: RecurringTransaction; 
 
   const kindCategories = categories.filter((c) => c.kind === kind);
 
-  async function run(fn: () => Promise<unknown>) {
+  async function run(fn: () => Promise<unknown>, done: string) {
     setBusy(true);
     setError(null);
     try {
       await fn();
       await reload();
+      toast(done);
       onDone();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao salvar.");
@@ -193,6 +195,7 @@ function RecurringForm({ original, onDone }: { original?: RecurringTransaction; 
         },
         original?.id,
       ),
+      original ? "Recorrência atualizada" : "Recorrência criada",
     );
   }
 
@@ -301,7 +304,7 @@ function RecurringForm({ original, onDone }: { original?: RecurringTransaction; 
           disabled={busy}
           onClick={() => {
             if (window.confirm(`Apagar "${original.description}"? Os lançamentos já feitos continuam em Lançamentos.`))
-              run(() => deleteRecurring(original.id));
+              run(() => deleteRecurring(original.id), "Recorrência apagada");
           }}
         >
           <Trash2 className="size-4" /> Apagar recorrência

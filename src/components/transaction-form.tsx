@@ -9,6 +9,7 @@ import { invoiceMonthFor, ORIGIN_LABEL, transactionOrigin } from "@/lib/finance"
 import { formatMoney, splitInstallments } from "@/lib/money";
 import type { Transaction, TransactionKind } from "@/lib/types";
 import { useData } from "./data-provider";
+import { toast } from "./toast";
 import { Button, ErrorBox, Field, MoneyInput, Segmented } from "./ui";
 
 type FormKind = "expense" | "income" | "transfer";
@@ -94,6 +95,7 @@ export function TransactionForm({ original }: { original?: Transaction }) {
       else if (repeat && canRepeat) await createRecurringFromTransaction(input, card);
       else await createTransaction(input, card);
       await reload();
+      toast(original ? "Lançamento atualizado" : repeat && canRepeat ? "Lançamento salvo e repetido todo mês" : "Lançamento salvo");
       leave();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao salvar.");
@@ -112,6 +114,7 @@ export function TransactionForm({ original }: { original?: Transaction }) {
       if (all && original.installment_group) await deleteInstallmentGroup(original.installment_group);
       else await deleteTransaction(original.id);
       await reload();
+      toast(all ? "Parcelas excluídas" : "Lançamento excluído");
       leave();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao excluir.");
