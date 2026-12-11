@@ -265,6 +265,70 @@ body {
   animation: row-out 0.22s ease-in forwards;
 }
 
+/* Tela de abertura: moedas caem na pilha, uma por vez, e a pilha fica parada
+   um instante antes de recomeçar. O fim de cada animação é a moeda no lugar,
+   para a pilha aparecer inteira quando o movimento está desligado. */
+@keyframes coin-drop {
+  0% {
+    transform: translateY(-30px);
+    opacity: 0;
+  }
+  22% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  28% {
+    transform: translateY(-3px);
+  }
+  34%,
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.coin-drop {
+  animation: coin-drop 2.6s cubic-bezier(0.3, 0.7, 0.4, 1) infinite both;
+}
+
+/* Cada frase nova entra subindo; o emoji dá um pulinho. */
+@keyframes meme-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.meme-in {
+  animation: meme-in 0.35s ease-out;
+}
+@keyframes meme-pop {
+  0% {
+    transform: scale(0.6) rotate(-8deg);
+  }
+  60% {
+    transform: scale(1.12) rotate(4deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+.meme-pop {
+  display: inline-block;
+  animation: meme-pop 0.5s cubic-bezier(0.3, 0.7, 0.4, 1.2);
+}
+
+/* Barra de carregamento que vai e volta (sem saber quanto falta). */
+@keyframes loading-bar {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+.loading-bar {
+  animation: loading-bar 1.2s ease-in-out infinite;
+}
+
 /* Quem pediu menos movimento no aparelho não vê animação nem transição.
    O círculo girando de "carregando" fica: é a única indicação de que algo está
    acontecendo, e girar é o que ele faz. */
@@ -278,5 +342,11 @@ body {
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;
     scroll-behavior: auto !important;
+  }
+  /* parada, a barra de carregamento fica cheia e clara em vez de sumir fora da trilha */
+  .loading-bar {
+    width: 100%;
+    transform: none;
+    opacity: 0.45;
   }
 }

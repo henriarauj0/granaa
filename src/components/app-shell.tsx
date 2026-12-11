@@ -9,7 +9,7 @@ import { supabaseConfigured } from "@/lib/supabase";
 import { useAuth } from "./auth-provider";
 import { ConfigMissing } from "./config-missing";
 import { DataProvider, useData } from "./data-provider";
-import { LogoMark } from "./logo";
+import { LoadingScreen, useOpeningHold } from "./loading-screen";
 import { Toaster } from "./toast";
 import { Button, ErrorBox } from "./ui";
 
@@ -24,6 +24,7 @@ const NAV = [
 export function AppShell({ children }: { children: ReactNode }) {
   const { session, loading } = useAuth();
   const router = useRouter();
+  const opening = useOpeningHold();
 
   useEffect(() => {
     if (supabaseConfigured && !loading && !session) router.replace("/entrar");
@@ -32,24 +33,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [loading, session, router]);
 
   if (!supabaseConfigured) return <ConfigMissing />;
-  if (loading || !session) return <Splash />;
+  if (loading || !session) return <LoadingScreen />;
 
   return (
     <DataProvider>
       <div className="mx-auto min-h-dvh w-full max-w-2xl px-4 pb-32 pt-6 sm:px-6">
-        <DataGate>{children}</DataGate>
+        <DataGate opening={opening}>{children}</DataGate>
       </div>
       <BottomNav />
       <Toaster />
     </DataProvider>
-  );
-}
-
-function Splash() {
-  return (
-    <main className="flex min-h-dvh items-center justify-center">
-      <LogoMark className="size-14 animate-pulse" />
-    </main>
   );
 }
 
@@ -74,8 +67,10 @@ function PageSkeleton() {
   );
 }
 
-function DataGate({ children }: { children: ReactNode }) {
-  const { loading, error, reload } = useData();
+function DataGate({ children, opening }: { children: ReactNode; opening: boolean }) {
+  const { loading, ready, error, reload } = useData();
+  // abrindo o app: tela de abertura; recarregando depois (trocar de finanças): esboço da tela
+  if (opening || (loading && !ready)) return <LoadingScreen />;
   if (loading) return <PageSkeleton />;
   if (error)
     return (

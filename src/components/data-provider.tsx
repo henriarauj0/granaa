@@ -45,6 +45,8 @@ export interface LedgerState {
 }
 
 interface DataState extends AppData {
+  /** true depois da primeira carga completa (para não voltar à tela de abertura nas recargas) */
+  ready: boolean;
   ledger: LedgerState;
   /** abre as finanças de outra pessoa (ou as próprias, com o próprio id) */
   switchLedger: (ownerId: string) => void;
@@ -205,6 +207,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<AppData>(empty);
   const [ledger, setLedger] = useState<LedgerState>({ owner: userId ?? "", ownerName: null, isShared: false, shared: [] });
   const [loading, setLoading] = useState(true);
+  const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // dono pedido pela troca de finanças, antes de a carga confirmar o acesso
   const wantedOwner = useRef<string | null>(null);
@@ -221,6 +224,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       const next = await fetchAll(userId, owner);
       setData(next);
       setLedger({ owner, ownerName: sharedOne?.name ?? null, isShared: !!sharedOne, shared });
+      setReady(true);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Não foi possível carregar seus dados.");
@@ -255,6 +259,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const value = useMemo<DataState>(
     () => ({
       ...data,
+      ready,
       ledger,
       switchLedger,
       loading,
@@ -264,7 +269,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       accountById: new Map(data.accounts.map((a) => [a.id, a])),
       cardById: new Map(data.cards.map((c) => [c.id, c])),
     }),
-    [data, ledger, switchLedger, loading, error, reload],
+    [data, ready, ledger, switchLedger, loading, error, reload],
   );
 
   return <DataContext value={value}>{children}</DataContext>;

@@ -394,3 +394,16 @@ describe("link de convite", () => {
     expect(inviteCodeFromHash("#access_token=abc")).toBeNull();
   });
 });
+
+describe("frases da tela de abertura", () => {
+  it("são únicas, curtas o bastante para a tela e todas têm emoji", async () => {
+    const { LOADING_MEMES } = await import("@/lib/loading-memes");
+    expect(LOADING_MEMES.length).toBeGreaterThanOrEqual(20);
+    expect(new Set(LOADING_MEMES.map((m) => m.text)).size).toBe(LOADING_MEMES.length);
+    for (const m of LOADING_MEMES) {
+      expect(m.emoji.trim(), m.text).not.toBe("");
+      expect(m.text.length, m.text).toBeLessThanOrEqual(90);
+      expect(m.text.split("\n").length, m.text).toBeLessThanOrEqual(2);
+    }
+  });
+});
