@@ -81,6 +81,20 @@
   color-scheme: dark;
 }
 
+/* Tamanhos de letra em rem: acompanham o tamanho de texto que a pessoa escolheu no
+   aparelho, o que px fixo não faz. Junto com os da escala padrão (text-xs, text-sm,
+   text-base...), são os únicos usados no app. */
+@theme {
+  --text-micro: 0.6875rem; /* 11px: rótulos da barra e do gráfico */
+  --text-micro--line-height: 1rem;
+  --text-compact: 0.8125rem; /* 13px: valor no centro do gráfico */
+  --text-compact--line-height: 1.125rem;
+  --text-stat: 0.9375rem; /* 15px: números das faixas de resumo */
+  --text-stat--line-height: 1.375rem;
+  --text-title: 1.75rem; /* 28px: título de página */
+  --text-title--line-height: 2rem;
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);

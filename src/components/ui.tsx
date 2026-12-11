@@ -174,7 +174,7 @@ export function PageHeader({
         </Link>
       ) : null}
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-[28px] font-medium tracking-tight">{title}</h1>
+        <h1 className="truncate text-title font-medium tracking-tight">{title}</h1>
         {subtitle ? <p className="text-sm text-muted">{subtitle}</p> : null}
       </div>
       {action}
@@ -227,26 +227,37 @@ export interface Stat {
   tone?: "income" | "expense";
 }
 
-/** Faixa de três números no topo das telas (ex.: Receitas | Balanço | Despesas). */
+/**
+ * Faixa de três números no topo das telas (ex.: Receitas | Balanço | Despesas).
+ * Em três colunas quando cabe; com texto grande ou tela estreita, empilha com o
+ * rótulo à esquerda e o valor à direita. O valor nunca é cortado.
+ * O limite é em rem (20rem = 320px com letra padrão): quanto maior o texto, maior
+ * ele fica em pixels e antes a faixa empilha.
+ */
 export function StatStrip({ items, label }: { items: Stat[]; label: string }) {
   return (
-    <section className="card grid grid-cols-3 divide-x divide-line py-3.5 text-center" aria-label={label}>
-      {items.map((s) => (
-        <div key={s.label} className="min-w-0 px-1.5">
-          <p className="flex items-center justify-center gap-1 text-xs text-muted">
-            {s.icon}
-            {s.label}
-          </p>
-          <p
-            className={`num mt-0.5 truncate text-[15px] font-semibold ${
-              s.tone === "income" ? "text-income" : s.tone === "expense" ? "text-expense" : ""
-            }`}
-          >
-            {s.value}
-          </p>
-        </div>
-      ))}
-    </section>
+    <div className="@container">
+      <section
+        className="card grid grid-cols-3 divide-x divide-line py-3.5 text-center @max-xs:grid-cols-1 @max-xs:divide-x-0 @max-xs:divide-y @max-xs:py-1 @max-xs:text-left"
+        aria-label={label}
+      >
+        {items.map((s) => (
+          <div key={s.label} className="min-w-0 px-1.5 @max-xs:flex @max-xs:items-center @max-xs:justify-between @max-xs:gap-3 @max-xs:px-4 @max-xs:py-2.5">
+            <p className="flex items-center justify-center gap-1 text-xs text-muted @max-xs:justify-start">
+              {s.icon}
+              {s.label}
+            </p>
+            <p
+              className={`num mt-0.5 whitespace-nowrap text-stat font-semibold @max-xs:mt-0 ${
+                s.tone === "income" ? "text-income" : s.tone === "expense" ? "text-expense" : ""
+              }`}
+            >
+              {s.value}
+            </p>
+          </div>
+        ))}
+      </section>
+    </div>
   );
 }
 

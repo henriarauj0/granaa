@@ -98,7 +98,7 @@ function BottomNav() {
       key={href}
       href={href}
       aria-current={isActive(href) ? "page" : undefined}
-      className="flex min-w-0 flex-auto flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-muted aria-[current=page]:text-brand"
+      className="flex min-w-0 flex-auto flex-col items-center gap-0.5 py-2 text-micro font-medium text-muted aria-[current=page]:text-brand"
     >
       <Icon className="size-6" strokeWidth={isActive(href) ? 2.4 : 1.8} />
       <span className="max-w-full truncate">{label}</span>

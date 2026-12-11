@@ -34,7 +34,7 @@ export default function InicioPage() {
       <header className="flex items-center justify-between">
         <div>
           <p className="text-sm text-muted">Olá{firstName ? `, ${firstName}` : ""}</p>
-          <h1 className="text-[28px] font-medium tracking-tight">{ledger.isShared ? `Gastos de ${ledger.ownerName?.split(" ")[0]}` : "Seus gastos"}</h1>
+          <h1 className="text-title font-medium tracking-tight">{ledger.isShared ? `Gastos de ${ledger.ownerName?.split(" ")[0]}` : "Seus gastos"}</h1>
           {ledger.shared.length > 0 ? (
             <select
               aria-label="Finanças abertas"

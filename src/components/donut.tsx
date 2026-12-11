@@ -117,7 +117,7 @@ export function Donut({
 
   return (
     <div className="flex items-center gap-3 min-[400px]:gap-4">
-      <div className="relative size-[132px] shrink-0 min-[400px]:size-[156px]">
+      <div className="relative size-33 shrink-0 min-[400px]:size-39">
         <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="size-full" role="group" aria-label={label}>
           {data.length === 1 ? (
             <circle
@@ -166,14 +166,14 @@ export function Donut({
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-7 text-center" aria-live="polite">
           {current ? (
             <>
-              <span className="line-clamp-2 text-[11px] leading-tight text-ink-2">{current.label}</span>
-              <span className="num text-[13px] font-bold min-[400px]:text-sm">{centerMoney(current.value)}</span>
-              <span className="num text-[11px] text-muted">{pct(current.value)}</span>
+              <span className="line-clamp-2 text-micro leading-tight text-ink-2">{current.label}</span>
+              <span className="num text-compact font-bold min-[400px]:text-sm">{centerMoney(current.value)}</span>
+              <span className="num text-micro text-muted">{pct(current.value)}</span>
             </>
           ) : (
             <>
-              <span className="text-[11px] text-muted">Total</span>
-              <span className="num text-[13px] font-bold min-[400px]:text-sm">{centerMoney(total)}</span>
+              <span className="text-micro text-muted">Total</span>
+              <span className="num text-compact font-bold min-[400px]:text-sm">{centerMoney(total)}</span>
             </>
           )}
         </div>

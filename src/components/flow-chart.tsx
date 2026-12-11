@@ -32,7 +32,7 @@ export function FlowChart({ flows }: { flows: MonthFlow[] }) {
         )}
       </p>
       <div className="flex">
-        <div className="relative w-10 shrink-0 text-[11px] text-muted" style={{ height: HEIGHT }} aria-hidden>
+        <div className="relative w-10 shrink-0 text-micro text-muted" style={{ height: HEIGHT }} aria-hidden>
           {ticks.map((t) => (
             <span key={t.top} className="num absolute right-2 -translate-y-1/2" style={{ top: t.top }}>
               {compact.format(t.value)}
