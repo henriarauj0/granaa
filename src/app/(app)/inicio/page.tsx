@@ -1,22 +1,27 @@
 "use client";
 
-import { ChevronRight, CreditCard, Equal, Menu, Target, TrendingDown, TrendingUp, Upload, Wallet } from "lucide-react";
+import { AlertTriangle, CalendarClock, ChevronRight, CreditCard, Equal, Menu, Repeat, Target, TrendingDown, TrendingUp, Upload, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CategoryBreakdown } from "@/components/category-breakdown";
 import { useData } from "@/components/data-provider";
 import { TransactionRow } from "@/components/transaction-row";
 import { Badge, EmptyState, MonthSwitcher, ProgressBar, ROUND, StatStrip } from "@/components/ui";
-import { currentMonth, fullDate, monthKey, monthLabel } from "@/lib/dates";
+import { budgetStatuses, type BudgetStatus } from "@/lib/budgets";
+import { addDays, currentMonth, fullDate, monthKey, monthLabel, shortDate, today } from "@/lib/dates";
 import { currentInvoiceMonth, goalProgress, invoiceSummary, monthSpending, type MonthSpending } from "@/lib/finance";
 import { formatMoney } from "@/lib/money";
+import { upcomingDues } from "@/lib/recurring";
 
 export default function InicioPage() {
-  const { profile, cards, transactions, goals } = useData();
+  const { profile, cards, transactions, goals, categories, budgets, recurring, planningReady } = useData();
   const [month, setMonth] = useState(currentMonth());
 
   const firstName = profile?.full_name?.split(" ")[0] ?? "";
   const spending = useMemo(() => monthSpending(transactions, month), [transactions, month]);
+  const limits = useMemo(() => budgetStatuses(budgets, categories, transactions, month), [budgets, categories, transactions, month]);
+  const isCurrentMonth = month === currentMonth();
+  const dues = useMemo(() => (isCurrentMonth ? upcomingDues(recurring, cards, transactions) : []), [isCurrentMonth, recurring, cards, transactions]);
   const monthTx = transactions.filter((t) => monthKey(t.date) === month).slice(0, 6);
   const biggest = transactions.reduce(
     (max, t) => (t.kind === "expense" && monthKey(t.date) === month && t.amount > max ? t.amount : max),
@@ -61,6 +66,51 @@ export default function InicioPage() {
           { label: "Maior gasto", value: biggest > 0 ? formatMoney(biggest) : "—" },
         ]}
       />
+
+      {/* Próximos vencimentos (só no mês atual) */}
+      {dues.length > 0 ? (
+        <section aria-labelledby="venc-h">
+          <SectionTitle id="venc-h" title="Próximos vencimentos" href="/recorrentes" />
+          <div className="card divide-y divide-line">
+            {dues.map((d) => (
+              <Link key={d.key} href={d.href} className="flex items-center gap-3 p-4">
+                <span
+                  className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${
+                    d.overdue ? "bg-danger-soft text-expense" : "bg-brand-soft text-brand"
+                  }`}
+                >
+                  {d.kind === "invoice" ? <CreditCard className="size-5" /> : <Repeat className="size-5" />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{d.label}</span>
+                  <span className={`text-xs ${d.overdue ? "font-semibold text-expense" : "text-muted"}`}>
+                    {d.overdue ? `Venceu em ${fullDate(d.date)}` : dueLabel(d.date)}
+                  </span>
+                </span>
+                <span className="num font-semibold">{formatMoney(d.amount)}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {/* Limites por categoria */}
+      {limits.length > 0 ? (
+        <section aria-labelledby="lim-h">
+          <SectionTitle id="lim-h" title="Limites do mês" href="/categorias" />
+          <div className="card space-y-4 p-4">
+            {limits.map((l) => (
+              <LimitRow key={l.category.id} l={l} />
+            ))}
+          </div>
+        </section>
+      ) : planningReady && isCurrentMonth ? (
+        <Link href="/categorias" className="card flex items-center gap-3 p-4 text-sm">
+          <CalendarClock className="size-5 shrink-0 text-brand" />
+          <span className="flex-1 text-ink-2">Defina um limite por mês para as categorias e acompanhe aqui.</span>
+          <ChevronRight className="size-4 text-muted" />
+        </Link>
+      ) : null}
 
       {/* Gastos por categoria */}
       <section aria-labelledby="cat-h">
@@ -156,6 +206,37 @@ export default function InicioPage() {
         )}
       </section>
 
+    </div>
+  );
+}
+
+/** "Hoje", "Amanhã" ou "Vence em 15 dez". */
+function dueLabel(date: string): string {
+  const t = today();
+  if (date === t) return "Vence hoje";
+  if (date === addDays(t, 1)) return "Vence amanhã";
+  return `Vence em ${shortDate(date)}`;
+}
+
+function LimitRow({ l }: { l: BudgetStatus }) {
+  const color = l.level === "estourado" ? "var(--expense)" : l.level === "alerta" ? "var(--warning)" : l.category.color;
+  const rest = l.limit - l.spent;
+  return (
+    <div>
+      <div className="mb-1.5 flex items-baseline justify-between gap-2 text-sm">
+        <span className="flex min-w-0 items-center gap-1.5 font-medium">
+          {l.level === "estourado" ? <AlertTriangle className="size-4 shrink-0 text-expense" aria-label="Acima do limite" /> : null}
+          <span className="truncate">{l.category.name}</span>
+        </span>
+        <span className="num shrink-0 text-muted">
+          {formatMoney(l.spent)} de {formatMoney(l.limit)}
+        </span>
+      </div>
+      <ProgressBar value={l.ratio} color={color} label={`Limite de ${l.category.name}`} />
+      <p className={`mt-1 text-xs ${l.level === "estourado" ? "font-semibold text-expense" : l.level === "alerta" ? "text-warning" : "text-muted"}`}>
+        {rest >= 0 ? `Faltam ${formatMoney(rest)}` : `Passou ${formatMoney(-rest)} do limite`}
+        {l.level === "alerta" ? ` · ${Math.round(l.ratio * 100)}% usado` : ""}
+      </p>
     </div>
   );
 }

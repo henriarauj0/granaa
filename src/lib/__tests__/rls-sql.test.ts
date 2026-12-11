@@ -14,6 +14,8 @@ const TABELAS = [
   "investments",
   "investment_movements",
   "shortcut_keys",
+  "recurring_transactions",
+  "category_budgets",
 ] as const;
 
 describe("banco: isolamento entre usuários (RLS)", () => {
@@ -41,6 +43,11 @@ describe("banco: isolamento entre usuários (RLS)", () => {
       [U2, inv.id],
     );
     await as(U2, `select public.gerar_chave_atalho($1)`, [conta.id]);
+    const recorrente = await one(
+      `insert into public.recurring_transactions (user_id, kind, description, amount, day_of_month, account_id, category_id, start_month) values ($1, 'expense', 'Aluguel do João', 1500, 10, $2, $3, '2026-12-01') returning id`,
+      [U2, conta.id, categoria.id],
+    );
+    await one(`insert into public.category_budgets (user_id, category_id, amount) values ($1, $2, 800) returning category_id`, [U2, categoria.id]);
 
     const ids: Record<string, { col: string; id: string }> = {
       profiles: { col: "id", id: U2 },
@@ -52,6 +59,8 @@ describe("banco: isolamento entre usuários (RLS)", () => {
       investments: { col: "id", id: inv.id },
       investment_movements: { col: "id", id: mov.id },
       shortcut_keys: { col: "user_id", id: U2 },
+      recurring_transactions: { col: "id", id: recorrente.id },
+      category_budgets: { col: "category_id", id: categoria.id },
     };
 
     for (const t of TABELAS) {
@@ -79,8 +88,10 @@ describe("banco: isolamento entre usuários (RLS)", () => {
       `update public.goals set saved_amount = 999 where id = $1`,
       `update public.investments set name = 'invadido' where id = $1`,
       `update public.investment_movements set amount = 1 where id = $1`,
+      `update public.recurring_transactions set amount = 1 where id = $1`,
+      `update public.category_budgets set amount = 1 where category_id = $1`,
     ];
-    const alvos = [conta.id, cartao.id, categoria.id, lanc.id, meta.id, inv.id, mov.id];
+    const alvos = [conta.id, cartao.id, categoria.id, lanc.id, meta.id, inv.id, mov.id, recorrente.id, categoria.id];
     for (let i = 0; i < alteracoes.length; i++) {
       const r = await as(U1, alteracoes[i], [alvos[i]]);
       assert.equal(r.affectedRows ?? 0, 0, `alteração de outro usuário: ${alteracoes[i]}`);
@@ -128,6 +139,32 @@ describe("banco: isolamento entre usuários (RLS)", () => {
       /categoria inválida|foreign key|violates/i,
       "lançamento com a categoria de outro usuário",
     );
+
+    // recorrência e limite só com conta, cartão e categoria próprios
+    await assert.rejects(
+      as(U1, `insert into public.recurring_transactions (kind, description, amount, day_of_month, account_id, start_month) values ('expense', 'x', 1, 5, $1, '2026-12-01')`, [conta.id]),
+      /foreign key|violates/,
+      "recorrência na conta de outro usuário",
+    );
+    await assert.rejects(
+      as(U1, `insert into public.recurring_transactions (kind, description, amount, day_of_month, account_id, category_id, start_month) values ('expense', 'x', 1, 5, $1, $2, '2026-12-01')`, [minhaConta.id, categoria.id]),
+      /foreign key|violates/,
+      "recorrência com a categoria de outro usuário",
+    );
+    await assert.rejects(as(U1, `insert into public.category_budgets (category_id, amount) values ($1, 100)`, [categoria.id]), /foreign key|violates/, "limite na categoria de outro usuário");
+    await assert.rejects(
+      as(U1, `insert into public.recurring_transactions (kind, description, amount, day_of_month, account_id, start_month) values ('income', 'x', 1, 5, $1, '2026-12-15')`, [minhaConta.id]),
+      /check|violates/,
+      "mês de início precisa ser o dia 1",
+    );
+    const minhaCat = await one(`select id from public.categories where user_id = $1 and kind = 'expense' limit 1`, [U1]);
+    await as(U1, `insert into public.recurring_transactions (kind, description, amount, day_of_month, account_id, category_id, start_month) values ('expense', 'Internet', 120, 15, $1, $2, '2026-12-01')`, [minhaConta.id, minhaCat.id]);
+    await as(U1, `insert into public.category_budgets (category_id, amount) values ($1, 600)`, [minhaCat.id]);
+    assert.equal((await as(U1, `select * from public.recurring_transactions`)).rows.length, 1, "a Maria vê só a própria recorrência");
+    // apagar a categoria tira o limite e deixa a recorrência sem categoria
+    await as(U1, `delete from public.categories where id = $1`, [minhaCat.id]);
+    assert.equal((await as(U1, `select * from public.category_budgets`)).rows.length, 0);
+    assert.equal((await as(U1, `select category_id from public.recurring_transactions`)).rows[0].category_id, null);
 
     // anon continua podendo usar só o atalho
     await assert.rejects(as(null, `select public.registrar_compra('chave-errada', '1')`), /Chave do atalho inválida/);

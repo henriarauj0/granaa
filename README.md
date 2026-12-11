@@ -23,6 +23,10 @@ O Granaa é um aplicativo web que pode ser instalado na tela inicial do celular,
 
 **Contas.** Cadastre conta corrente, poupança, carteira e investimentos. O saldo de cada conta é calculado a partir do saldo inicial e dos lançamentos. Se ele não bater com o banco, por exemplo depois de importar um extrato, edite a conta e informe o **saldo de hoje**. O app guarda esse valor como saldo conferido naquela data: lançamentos com data anterior ao acerto ficam no histórico e nos relatórios, mas não mudam o saldo; os posteriores somam ou subtraem normalmente.
 
+**Recorrentes.** Em Mais → Recorrentes, cadastre aluguel, internet, assinaturas e salário com o dia do mês. O app lança cada um sozinho quando o dia chega (em meses mais curtos, no último dia) e não refaz um mês que você apagou. Ao criar um lançamento, a opção **Repetir todo mês** faz o mesmo. A tela mostra quanto é fixo por mês e por ano e baixa um arquivo de calendário com os vencimentos das faturas e das contas fixas, com aviso na véspera às 9h.
+
+**Limites por categoria.** Ao editar uma categoria de despesa, defina um limite por mês. O início mostra o andamento de cada limite, avisa a partir de 80% e quando passar do valor, e lista os vencimentos dos próximos dez dias.
+
 **Cartões de crédito.** Informe os dias de fechamento e de vencimento, e o Granaa coloca cada compra na fatura certa. Compras parceladas, em até 24 vezes, são distribuídas automaticamente pelas faturas seguintes. A fatura mostra a situação (aberta, fechada, vencida ou paga), permite registrar o pagamento e acompanha o limite disponível.
 
 **Metas.** Defina um valor-alvo e, se quiser, um prazo. O app mostra o progresso e quanto acumular por mês para chegar lá. A meta é um parâmetro de acompanhamento: você informa o valor acumulado, que pode estar distribuído em várias contas e investimentos.

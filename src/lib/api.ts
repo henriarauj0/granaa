@@ -1,15 +1,18 @@
-import { addMonths } from "./dates";
+import { addMonths, monthKey, today } from "./dates";
 import { invoiceMonthFor } from "./finance";
 import { cents, splitInstallments } from "./money";
+import { dueOccurrences, recurringImportId } from "./recurring";
 import { getSupabase } from "./supabase";
 import type {
   Account,
   Category,
+  CategoryBudget,
   CreditCard,
   Goal,
   Investment,
   InvestmentMovement,
   NewTransaction,
+  RecurringTransaction,
   Transaction,
   TransactionKind,
 } from "./types";
@@ -26,6 +29,9 @@ function translateDbError(message: string): string {
   if (message.includes("Failed to fetch")) return "Sem conexão. Verifique sua internet.";
   if (/balance_date|balance_checked_at/.test(message))
     return "Para guardar o saldo conferido, rode no Supabase a migração supabase/migrations/20261126000000_saldo_conferido.sql.";
+  if (/recurring_transactions|category_budgets/.test(message) && /does not exist|schema cache/.test(message))
+    return "Para usar recorrentes e limites, rode no Supabase a migração supabase/migrations/20261211000000_recorrentes_e_orcamentos.sql.";
+  if (message.includes("recurring_source")) return "Escolha uma conta ou um cartão.";
   if (/'icon' column|column .*icon/i.test(message))
     return "Para guardar ícones, rode no Supabase a migração supabase/migrations/20261125000000_icones.sql.";
   return message;
@@ -183,10 +189,14 @@ export async function deleteCard(id: string) {
 }
 
 type CategoryInput = Pick<Category, "name" | "kind" | "color"> & WithIcon;
-export async function saveCategory(input: CategoryInput, id?: string) {
+export async function saveCategory(input: CategoryInput, id?: string): Promise<string> {
   const supabase = getSupabase();
-  if (id) check(await supabase.from("categories").update(input).eq("id", id));
-  else check(await supabase.from("categories").insert(input));
+  if (id) {
+    check(await supabase.from("categories").update(input).eq("id", id));
+    return id;
+  }
+  const created = check(await supabase.from("categories").insert(input).select("id").single());
+  return (created as { id: string }).id;
 }
 export async function deleteCategory(id: string) {
   check(await getSupabase().from("categories").delete().eq("id", id));
@@ -286,3 +296,118 @@ export async function deleteShortcutKey() {
 export async function updateProfileName(userId: string, fullName: string) {
   check(await getSupabase().from("profiles").update({ full_name: fullName.trim() }).eq("id", userId));
 }
+
+// ---------------------------------------------------------------------------
+// Lançamentos recorrentes
+// ---------------------------------------------------------------------------
+
+export type RecurringInput = Pick<
+  RecurringTransaction,
+  "kind" | "description" | "amount" | "day_of_month" | "category_id" | "account_id" | "card_id" | "start_month" | "end_month" | "active" | "notes"
+>;
+
+export async function saveRecurring(input: RecurringInput, id?: string): Promise<string> {
+  const row = {
+    ...input,
+    description: input.description.trim(),
+    amount: cents(input.amount),
+    card_id: input.kind === "expense" ? input.card_id : null,
+    account_id: input.kind === "expense" && input.card_id ? null : input.account_id,
+    notes: input.notes?.trim().slice(0, 280) || null,
+  };
+  const supabase = getSupabase();
+  if (id) {
+    check(await supabase.from("recurring_transactions").update(row).eq("id", id));
+    return id;
+  }
+  const created = check(await supabase.from("recurring_transactions").insert(row).select("id").single());
+  return (created as { id: string }).id;
+}
+
+export async function deleteRecurring(id: string) {
+  check(await getSupabase().from("recurring_transactions").delete().eq("id", id));
+}
+
+/** Monta os lançamentos dos meses que já chegaram (função pura, para testes). */
+export function buildRecurringRows(r: RecurringTransaction, card: CreditCard | null, now: string = today()): NewTransaction[] {
+  return dueOccurrences(r, now).map(({ month, date }) => {
+    const [row] = buildTransactionRows(
+      {
+        kind: r.kind,
+        description: r.description,
+        amount: r.amount,
+        date,
+        categoryId: r.category_id,
+        accountId: r.card_id ? null : r.account_id,
+        cardId: r.card_id,
+        toAccountId: null,
+        installments: 1,
+        notes: r.notes ?? "Lançamento recorrente",
+      },
+      card,
+    );
+    return { ...row, import_id: recurringImportId(r.id, month) };
+  });
+}
+
+/**
+ * Cria os lançamentos recorrentes que já venceram e ainda não existem. Usa o
+ * import_id para não duplicar, mesmo com dois aparelhos abertos ao mesmo tempo.
+ * Devolve quantas recorrências tiveram meses lançados (0 = nada mudou).
+ */
+export async function materializeRecurring(list: RecurringTransaction[], cards: CreditCard[], now: string = today()): Promise<number> {
+  const cardById = new Map(cards.map((c) => [c.id, c]));
+  let touched = 0;
+  for (const r of list) {
+    const card = r.card_id ? cardById.get(r.card_id) ?? null : null;
+    if (r.card_id && !card) continue;
+    const rows = buildRecurringRows(r, card, now);
+    if (rows.length === 0) continue;
+    await insertImported(rows);
+    const last = monthKey(rows[rows.length - 1].date);
+    check(await getSupabase().from("recurring_transactions").update({ last_generated_month: last }).eq("id", r.id));
+    touched += 1;
+  }
+  return touched;
+}
+
+/**
+ * Cria a recorrência a partir de um lançamento novo ("Repetir todo mês"): o
+ * lançamento de hoje já entra marcado como o primeiro mês.
+ */
+export async function createRecurringFromTransaction(input: TransactionInput, card: CreditCard | null) {
+  if (input.kind !== "income" && input.kind !== "expense") throw new Error("Só receitas e despesas podem se repetir.");
+  const month = monthKey(input.date);
+  const id = await saveRecurring({
+    kind: input.kind,
+    description: input.description,
+    amount: input.amount,
+    day_of_month: Number(input.date.slice(8, 10)),
+    category_id: input.categoryId,
+    account_id: input.accountId,
+    card_id: input.cardId,
+    start_month: month,
+    end_month: null,
+    active: true,
+    notes: input.notes,
+  });
+  const [row] = buildTransactionRows({ ...input, installments: 1 }, card);
+  check(await getSupabase().from("transactions").insert({ ...row, import_id: recurringImportId(id, month) }));
+  check(await getSupabase().from("recurring_transactions").update({ last_generated_month: month }).eq("id", id));
+}
+
+// ---------------------------------------------------------------------------
+// Limite mensal por categoria
+// ---------------------------------------------------------------------------
+
+/** Define o limite da categoria; null ou zero remove. */
+export async function saveBudget(categoryId: string, amount: number | null) {
+  const supabase = getSupabase();
+  if (!amount || amount <= 0) {
+    check(await supabase.from("category_budgets").delete().eq("category_id", categoryId));
+    return;
+  }
+  check(await supabase.from("category_budgets").upsert({ category_id: categoryId, amount: cents(amount) }, { onConflict: "user_id,category_id" }));
+}
+
+export type { CategoryBudget };

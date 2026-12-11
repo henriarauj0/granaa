@@ -4,12 +4,14 @@ import { Plus, Tags, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useData } from "@/components/data-provider";
 import { EntityIcon, IconPicker, iconPatch, suggestIcon } from "@/components/icons";
-import { Button, ColorPicker, EmptyState, ErrorBox, Field, IconButton, PageHeader, Segmented, Sheet } from "@/components/ui";
-import { deleteCategory, saveCategory } from "@/lib/api";
+import { Button, ColorPicker, EmptyState, ErrorBox, Field, IconButton, MoneyInput, PageHeader, Segmented, Sheet } from "@/components/ui";
+import { deleteCategory, saveBudget, saveCategory } from "@/lib/api";
+import { formatMoney } from "@/lib/money";
 import type { Category, CategoryKind } from "@/lib/types";
 
 export default function CategoriasPage() {
-  const { categories, transactions } = useData();
+  const { categories, transactions, budgets } = useData();
+  const limitOf = (id: string) => budgets.find((b) => b.category_id === id)?.amount ?? null;
   const [kind, setKind] = useState<CategoryKind>("expense");
   const [editing, setEditing] = useState<Category | "new" | null>(null);
   const list = categories.filter((c) => c.kind === kind);
@@ -42,7 +44,10 @@ export default function CategoriasPage() {
           list.map((c) => (
             <button key={c.id} onClick={() => setEditing(c)} className="flex w-full items-center gap-3 p-4 text-left hover:bg-surface-2">
               <EntityIcon icon={c.icon} name={c.name} color={c.color} />
-              <span className="flex-1 font-medium">{c.name}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium">{c.name}</span>
+                {limitOf(c.id) ? <span className="block text-xs text-muted">Limite de {formatMoney(limitOf(c.id)!)} por mês</span> : null}
+              </span>
               <span className="text-xs text-muted">{usage(c.id)} lanç.</span>
             </button>
           ))
@@ -58,8 +63,11 @@ export default function CategoriasPage() {
 }
 
 function CategoryForm({ category, kind, usage, onDone }: { category?: Category; kind: CategoryKind; usage: number; onDone: () => void }) {
-  const { reload } = useData();
+  const { reload, budgets, planningReady } = useData();
   const [name, setName] = useState(category?.name ?? "");
+  const currentLimit = category ? budgets.find((b) => b.category_id === category.id)?.amount ?? null : null;
+  const [limit, setLimit] = useState<number | null>(currentLimit);
+  const isExpense = (category?.kind ?? kind) === "expense";
   const [color, setColor] = useState(category?.color ?? "#2F6FB0");
   const [icon, setIcon] = useState<string | null>(category?.icon ?? null);
   const [error, setError] = useState<string | null>(null);
@@ -83,13 +91,21 @@ function CategoryForm({ category, kind, usage, onDone }: { category?: Category; 
       onSubmit={(e) => {
         e.preventDefault();
         if (!name.trim()) return setError("Informe o nome.");
-        run(() => saveCategory({ name: name.trim(), kind: category?.kind ?? kind, color, ...iconPatch(category?.icon, icon) }, category?.id));
+        run(async () => {
+          const id = await saveCategory({ name: name.trim(), kind: category?.kind ?? kind, color, ...iconPatch(category?.icon, icon) }, category?.id);
+          if (isExpense && planningReady && (limit ?? null) !== currentLimit) await saveBudget(id, limit);
+        });
       }}
       className="space-y-4"
     >
       <Field label="Nome">{(id) => <input id={id} className="field" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
       <Field label="Cor">{() => <ColorPicker value={color} onChange={setColor} />}</Field>
       <Field label="Ícone">{() => <IconPicker value={icon} onChange={setIcon} color={color} suggested={suggestIcon(name)} />}</Field>
+      {isExpense && planningReady ? (
+        <Field label="Limite por mês (opcional)" hint="O início avisa quando o gasto chegar a 80% e quando passar do limite. Vazio: sem limite.">
+          {(id) => <MoneyInput id={id} value={limit} onChange={setLimit} />}
+        </Field>
+      ) : null}
       <ErrorBox>{error}</ErrorBox>
       <Button type="submit" loading={busy} className="w-full">
         Salvar

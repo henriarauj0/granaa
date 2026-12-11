@@ -134,3 +134,30 @@ export interface InvestmentMovement {
   notes: string | null;
   created_at: string;
 }
+
+export interface RecurringTransaction {
+  id: string;
+  kind: "income" | "expense";
+  description: string;
+  amount: number;
+  /** dia do mês (1 a 31); em meses mais curtos, vale o último dia */
+  day_of_month: number;
+  category_id: string | null;
+  account_id: string | null;
+  card_id: string | null;
+  /** primeiro mês ("YYYY-MM-01") */
+  start_month: string;
+  /** último mês ("YYYY-MM-01"); vazio = sem fim */
+  end_month: string | null;
+  /** último mês já lançado ("YYYY-MM-01") */
+  last_generated_month: string | null;
+  active: boolean;
+  notes: string | null;
+  created_at: string;
+}
+
+export interface CategoryBudget {
+  category_id: string;
+  /** limite por mês */
+  amount: number;
+}

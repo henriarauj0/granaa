@@ -1,8 +1,20 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { materializeRecurring } from "@/lib/api";
 import { getSupabase } from "@/lib/supabase";
-import type { Account, Category, CreditCard, Goal, Investment, InvestmentMovement, Profile, Transaction } from "@/lib/types";
+import type {
+  Account,
+  Category,
+  CategoryBudget,
+  CreditCard,
+  Goal,
+  Investment,
+  InvestmentMovement,
+  Profile,
+  RecurringTransaction,
+  Transaction,
+} from "@/lib/types";
 import { useAuth } from "./auth-provider";
 
 export interface AppData {
@@ -16,6 +28,10 @@ export interface AppData {
   movements: InvestmentMovement[];
   /** false quando a migração de investimentos ainda não foi rodada no banco */
   investmentsReady: boolean;
+  recurring: RecurringTransaction[];
+  budgets: CategoryBudget[];
+  /** false quando a migração de recorrentes e limites ainda não foi rodada no banco */
+  planningReady: boolean;
 }
 
 interface DataState extends AppData {
@@ -37,6 +53,9 @@ const empty: AppData = {
   investments: [],
   movements: [],
   investmentsReady: true,
+  recurring: [],
+  budgets: [],
+  planningReady: true,
 };
 
 const DataContext = createContext<DataState | null>(null);
@@ -84,9 +103,26 @@ async function fetchInvestments(): Promise<Pick<AppData, "investments" | "moveme
   };
 }
 
+async function fetchPlanning(): Promise<Pick<AppData, "recurring" | "budgets" | "planningReady">> {
+  const supabase = getSupabase();
+  const [recurring, budgets] = await Promise.all([
+    supabase.from("recurring_transactions").select("*").order("day_of_month").order("description"),
+    supabase.from("category_budgets").select("category_id, amount"),
+  ]);
+  if (isMissingTable(recurring.error) || isMissingTable(budgets.error)) {
+    return { recurring: [], budgets: [], planningReady: false };
+  }
+  for (const r of [recurring, budgets]) if (r.error) throw r.error;
+  return {
+    recurring: (recurring.data as RecurringTransaction[]).map((r) => ({ ...r, amount: num(r.amount) })),
+    budgets: (budgets.data as CategoryBudget[]).map((b) => ({ ...b, amount: num(b.amount) })),
+    planningReady: true,
+  };
+}
+
 async function fetchAll(userId: string): Promise<AppData> {
   const supabase = getSupabase();
-  const [profile, accounts, cards, categories, goals, transactions, invest] = await Promise.all([
+  const [profile, accounts, cards, categories, goals, firstTransactions, invest, planning] = await Promise.all([
     supabase.from("profiles").select("id, full_name").eq("id", userId).maybeSingle(),
     supabase.from("accounts").select("*").order("created_at"),
     supabase.from("credit_cards").select("*").order("created_at"),
@@ -94,12 +130,28 @@ async function fetchAll(userId: string): Promise<AppData> {
     supabase.from("goals").select("*").order("created_at"),
     fetchAllTransactions(),
     fetchInvestments(),
+    fetchPlanning(),
   ]);
   for (const r of [profile, accounts, cards, categories, goals]) if (r.error) throw r.error;
+  const cardList = (cards.data as CreditCard[]).map((c) => ({ ...c, limit_amount: num(c.limit_amount) }));
+
+  // lançamentos recorrentes que venceram desde a última visita
+  let transactions = firstTransactions;
+  let recurring = planning.recurring;
+  try {
+    if ((await materializeRecurring(recurring, cardList)) > 0) {
+      const [fresh, again] = await Promise.all([fetchAllTransactions(), fetchPlanning()]);
+      transactions = fresh;
+      recurring = again.recurring;
+    }
+  } catch (e) {
+    // não impede o app de abrir; tenta de novo na próxima carga
+    console.warn("Não foi possível criar os lançamentos recorrentes:", e);
+  }
   return {
     profile: profile.data as Profile | null,
     accounts: (accounts.data as Account[]).map((a) => ({ ...a, initial_balance: num(a.initial_balance) })),
-    cards: (cards.data as CreditCard[]).map((c) => ({ ...c, limit_amount: num(c.limit_amount) })),
+    cards: cardList,
     categories: categories.data as Category[],
     goals: (goals.data as Goal[]).map((g) => ({
       ...g,
@@ -108,6 +160,8 @@ async function fetchAll(userId: string): Promise<AppData> {
     })),
     transactions,
     ...invest,
+    ...planning,
+    recurring,
   };
 }
 

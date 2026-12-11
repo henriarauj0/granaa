@@ -3,7 +3,7 @@
 import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { createTransaction, deleteInstallmentGroup, deleteTransaction, updateTransaction } from "@/lib/api";
+import { createRecurringFromTransaction, createTransaction, deleteInstallmentGroup, deleteTransaction, updateTransaction } from "@/lib/api";
 import { addMonths, fullDate, isValidISODate, monthLabel, today } from "@/lib/dates";
 import { invoiceMonthFor } from "@/lib/finance";
 import { formatMoney, splitInstallments } from "@/lib/money";
@@ -15,7 +15,7 @@ type FormKind = "expense" | "income" | "transfer";
 
 export function TransactionForm({ original }: { original?: Transaction }) {
   const router = useRouter();
-  const { accounts, cards, categories, reload, cardById } = useData();
+  const { accounts, cards, categories, reload, cardById, planningReady } = useData();
   const activeAccounts = accounts.filter((a) => !a.archived || a.id === original?.account_id || a.id === original?.to_account_id);
   const activeCards = cards.filter((c) => !c.archived || c.id === original?.card_id);
 
@@ -36,6 +36,9 @@ export function TransactionForm({ original }: { original?: Transaction }) {
   const [toAccount, setToAccount] = useState<string>(original?.to_account_id ?? "");
   const [installments, setInstallments] = useState(1);
   const [notes, setNotes] = useState(original?.notes ?? "");
+  const [repeat, setRepeat] = useState(false);
+  // só em lançamentos novos de receita ou despesa à vista
+  const canRepeat = !original && planningReady && kind !== "transfer" && installments === 1;
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -88,6 +91,7 @@ export function TransactionForm({ original }: { original?: Transaction }) {
     try {
       const card = input.cardId ? cardById.get(input.cardId) ?? null : null;
       if (original) await updateTransaction(original.id, input, card, original);
+      else if (repeat && canRepeat) await createRecurringFromTransaction(input, card);
       else await createTransaction(input, card);
       await reload();
       leave();
@@ -260,6 +264,20 @@ export function TransactionForm({ original }: { original?: Transaction }) {
         <p className="rounded-xl bg-surface-2 px-4 py-3 text-sm text-ink-2">
           Parcela {original.installment_number} de {original.installment_total}. As alterações valem só para esta parcela.
         </p>
+      ) : null}
+
+      {canRepeat ? (
+        <label className="flex items-start gap-3 rounded-xl bg-surface-2 p-3 text-sm">
+          <input type="checkbox" className="mt-0.5 size-4 accent-brand" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} />
+          <span>
+            <span className="block font-medium">Repetir todo mês</span>
+            <span className="text-muted">
+              {isValidISODate(date)
+                ? `Entra sozinho todo dia ${Number(date.slice(8, 10))}. Altere ou desligue em Mais → Recorrentes.`
+                : "Entra sozinho todo mês no mesmo dia."}
+            </span>
+          </span>
+        </label>
       ) : null}
 
       <Field label="Observação (opcional)">
