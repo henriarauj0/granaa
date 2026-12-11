@@ -185,7 +185,7 @@ export function Donut({
               type="button"
               onClick={() => toggle(s.key)}
               aria-pressed={selected === s.key}
-              className="-mx-1.5 flex min-h-9 w-[calc(100%+0.75rem)] items-center gap-2 rounded-lg px-1.5 text-left hover:bg-surface-2 aria-pressed:bg-surface-2"
+              className="-mx-1.5 flex min-h-11 w-[calc(100%+0.75rem)] items-center gap-2 rounded-lg px-1.5 text-left hover:bg-surface-2 aria-pressed:bg-surface-2"
             >
               <span className="size-2.5 shrink-0 rounded-full" style={{ background: visible(s.color) }} aria-hidden />
               <span className="min-w-0 flex-1 truncate">{s.label}</span>

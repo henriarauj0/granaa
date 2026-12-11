@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { addMonths, monthLabel } from "@/lib/dates";
@@ -182,6 +182,45 @@ export function PageHeader({
   );
 }
 
+/**
+ * Bloco que mostra só uma linha-resumo e se abre com um toque (<details> nativo:
+ * funciona com teclado e leitor de tela, sem JavaScript).
+ */
+export function Collapsible({
+  title,
+  summary,
+  href,
+  hrefLabel = "Ver tudo",
+  children,
+}: {
+  title: string;
+  /** o número ou a frase que importa, visível mesmo fechado */
+  summary: ReactNode;
+  href?: string;
+  hrefLabel?: string;
+  children: ReactNode;
+}) {
+  return (
+    <details className="card group overflow-hidden">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 marker:hidden [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 flex-1">
+          <span className="block text-lg font-bold">{title}</span>
+          <span className="block truncate text-sm text-muted">{summary}</span>
+        </span>
+        <ChevronDown className="size-5 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className="border-t border-line">
+        {children}
+        {href ? (
+          <Link href={href} className="flex min-h-11 items-center justify-center gap-1 border-t border-line text-sm font-semibold text-brand">
+            {hrefLabel} <ChevronRight className="size-4" />
+          </Link>
+        ) : null}
+      </div>
+    </details>
+  );
+}
+
 /** Barra com setas para voltar e avançar um período (mês, semana ou dia). */
 export function PeriodSwitcher({
   label,
@@ -197,11 +236,11 @@ export function PeriodSwitcher({
 }) {
   return (
     <div className="flex items-center justify-between rounded-full border border-line bg-surface p-1">
-      <IconButton label={unit === "semana" ? "Semana anterior" : unit === "dia" ? "Dia anterior" : "Mês anterior"} onClick={onPrev} className="size-9">
+      <IconButton label={unit === "semana" ? "Semana anterior" : unit === "dia" ? "Dia anterior" : "Mês anterior"} onClick={onPrev}>
         <ChevronLeft className="size-5" />
       </IconButton>
       <span className="truncate px-2 text-sm font-semibold">{label}</span>
-      <IconButton label={unit === "semana" ? "Próxima semana" : `Próximo ${unit}`} onClick={onNext} className="size-9">
+      <IconButton label={unit === "semana" ? "Próxima semana" : `Próximo ${unit}`} onClick={onNext}>
         <ChevronRight className="size-5" />
       </IconButton>
     </div>
@@ -333,7 +372,7 @@ export function Pills<T extends string>({
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className="min-h-10 shrink-0 rounded-full border border-line px-4 text-sm font-semibold text-ink-2 aria-checked:border-brand aria-checked:bg-brand aria-checked:text-on-brand"
+          className="min-h-11 shrink-0 rounded-full border border-line px-4 text-sm font-semibold text-ink-2 aria-checked:border-brand aria-checked:bg-brand aria-checked:text-on-brand"
         >
           {o.label}
         </button>
@@ -348,7 +387,7 @@ export function EmptyState({ icon, title, text, action }: { icon: ReactNode; tit
       <div className="mb-3 flex size-14 items-center justify-center rounded-2xl bg-brand-soft text-brand">{icon}</div>
       <p className="font-semibold">{title}</p>
       {text ? <p className="mt-1 max-w-xs text-sm text-muted">{text}</p> : null}
-      {action ? <div className="mt-4">{action}</div> : null}
+      {action ? <div className="mt-2 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_button]:min-h-11">{action}</div> : null}
     </div>
   );
 }
@@ -433,7 +472,7 @@ export function ColorPicker({ value, onChange }: { value: string; onChange: (c: 
           aria-checked={value.toLowerCase() === c.toLowerCase()}
           aria-label={`Cor ${c}`}
           onClick={() => onChange(c)}
-          className="size-9 rounded-full ring-offset-2 ring-offset-surface aria-checked:ring-2 aria-checked:ring-ink"
+          className="size-11 rounded-full ring-offset-2 ring-offset-surface aria-checked:ring-2 aria-checked:ring-ink"
           style={{ background: c }}
         />
       ))}
@@ -461,7 +500,7 @@ export function Segmented<T extends string>({
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className="min-h-10 rounded-lg px-3 text-sm font-semibold text-ink-2 aria-checked:bg-raised aria-checked:text-ink aria-checked:shadow-sm"
+          className="min-h-11 rounded-lg px-3 text-sm font-semibold text-ink-2 aria-checked:bg-raised aria-checked:text-ink aria-checked:shadow-sm"
         >
           {o.label}
         </button>

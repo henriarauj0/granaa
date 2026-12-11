@@ -87,11 +87,11 @@ function CardDetail({ card }: { card: CreditCard }) {
       />
 
       <div className="flex items-center justify-between rounded-full bg-surface-2 p-1">
-        <IconButton label="Fatura anterior" className="size-9" onClick={() => setMonth(addMonths(month, -1))}>
+        <IconButton label="Fatura anterior" onClick={() => setMonth(addMonths(month, -1))}>
           <ChevronLeft className="size-5" />
         </IconButton>
         <span className="text-sm font-semibold">Fatura de {monthLabel(month)}</span>
-        <IconButton label="Próxima fatura" className="size-9" onClick={() => setMonth(addMonths(month, 1))}>
+        <IconButton label="Próxima fatura" onClick={() => setMonth(addMonths(month, 1))}>
           <ChevronRight className="size-5" />
         </IconButton>
       </div>

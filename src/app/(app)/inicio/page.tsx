@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { CategoryBreakdown } from "@/components/category-breakdown";
 import { useData } from "@/components/data-provider";
 import { TransactionRow } from "@/components/transaction-row";
-import { Badge, EmptyState, MonthSwitcher, ProgressBar, ROUND, StatStrip } from "@/components/ui";
+import { Badge, Collapsible, EmptyState, MonthSwitcher, ProgressBar, ROUND, StatStrip } from "@/components/ui";
 import { budgetStatuses, type BudgetStatus } from "@/lib/budgets";
 import { addDays, currentMonth, fullDate, monthKey, monthLabel, shortDate, today } from "@/lib/dates";
 import { currentInvoiceMonth, goalProgress, invoiceSummary, monthSpending, type MonthSpending } from "@/lib/finance";
@@ -22,12 +22,16 @@ export default function InicioPage() {
   const limits = useMemo(() => budgetStatuses(budgets, categories, transactions, month), [budgets, categories, transactions, month]);
   const isCurrentMonth = month === currentMonth();
   const dues = useMemo(() => (isCurrentMonth ? upcomingDues(recurring, cards, transactions) : []), [isCurrentMonth, recurring, cards, transactions]);
-  const monthTx = transactions.filter((t) => monthKey(t.date) === month).slice(0, 6);
+  const monthTx = transactions.filter((t) => monthKey(t.date) === month).slice(0, 5);
   const biggest = transactions.reduce(
     (max, t) => (t.kind === "expense" && monthKey(t.date) === month && t.amount > max ? t.amount : max),
     0,
   );
   const activeCards = cards.filter((c) => !c.archived);
+  const openInvoices = activeCards.reduce((sum, c) => sum + invoiceSummary(c, currentInvoiceMonth(c), transactions).total, 0);
+  const averageGoal = goals.length
+    ? Math.round((goals.reduce((sum, g) => sum + goalProgress(g.saved_amount, g.target_amount), 0) / goals.length) * 100)
+    : 0;
 
   return (
     <div className="space-y-6">
@@ -66,7 +70,7 @@ export default function InicioPage() {
           {spending.comparison ? <Comparison c={spending.comparison} /> : null}
           <Link
             href={`/lancamentos?mes=${month.slice(0, 7)}&tipo=expense`}
-            className="rounded-full bg-black/15 px-3 py-1 text-xs font-semibold"
+            className="inline-flex min-h-11 items-center rounded-full bg-black/15 px-4 text-sm font-semibold"
           >
             Ver gastos →
           </Link>
@@ -135,40 +139,6 @@ export default function InicioPage() {
         </div>
       </section>
 
-      {/* Cartões */}
-      <section aria-labelledby="cartoes-h">
-        <SectionTitle id="cartoes-h" title="Faturas" href="/cartoes" />
-        {activeCards.length === 0 ? (
-          <div className="card">
-            <EmptyState
-              icon={<CreditCard className="size-6" />}
-              title="Nenhum cartão cadastrado"
-              text="Cadastre seus cartões para acompanhar as faturas."
-              action={<Link href="/cartoes" className="font-semibold text-brand">Adicionar cartão</Link>}
-            />
-          </div>
-        ) : (
-          <div className="card divide-y divide-line">
-            {activeCards.map((card) => {
-              const inv = invoiceSummary(card, currentInvoiceMonth(card), transactions);
-              return (
-                <Link key={card.id} href={`/cartoes/${card.id}`} className="flex items-center gap-3 p-4">
-                  <span className="h-8 w-12 shrink-0 rounded-md" style={{ background: card.color }} aria-hidden />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium">{card.name}</span>
-                    <span className="text-xs text-muted">Vence {fullDate(inv.dueDate)}</span>
-                  </span>
-                  <span className="text-right">
-                    <span className="num block font-semibold">{formatMoney(inv.total)}</span>
-                    <Badge tone="neutral">fatura aberta</Badge>
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
       {/* Últimos lançamentos */}
       <section aria-labelledby="ult-h">
         <SectionTitle id="ult-h" title="Lançamentos do mês" href="/lancamentos" />
@@ -189,38 +159,84 @@ export default function InicioPage() {
           )}
         </div>
       </section>
-      {/* Metas */}
-      <section aria-labelledby="metas-h">
-        <SectionTitle id="metas-h" title="Metas" href="/metas" />
-        {goals.length === 0 ? (
-          <div className="card">
+
+      {/* Faturas: uma linha com o total; abre para ver cada cartão */}
+      <section aria-label="Faturas">
+        <Collapsible
+          title="Faturas"
+          summary={
+            activeCards.length === 0
+              ? "Nenhum cartão cadastrado"
+              : `${formatMoney(openInvoices)} em ${activeCards.length === 1 ? "1 cartão" : `${activeCards.length} cartões`}`
+          }
+          href="/cartoes"
+          hrefLabel="Ver cartões"
+        >
+          {activeCards.length === 0 ? (
+            <EmptyState
+              icon={<CreditCard className="size-6" />}
+              title="Nenhum cartão cadastrado"
+              text="Cadastre seus cartões para acompanhar as faturas."
+              action={<Link href="/cartoes" className="font-semibold text-brand">Adicionar cartão</Link>}
+            />
+          ) : (
+            <div className="divide-y divide-line">
+              {activeCards.map((card) => {
+                const inv = invoiceSummary(card, currentInvoiceMonth(card), transactions);
+                return (
+                  <Link key={card.id} href={`/cartoes/${card.id}`} className="flex min-h-14 items-center gap-3 p-4">
+                    <span className="h-8 w-12 shrink-0 rounded-md" style={{ background: card.color }} aria-hidden />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">{card.name}</span>
+                      <span className="text-xs text-muted">Vence {fullDate(inv.dueDate)}</span>
+                    </span>
+                    <span className="text-right">
+                      <span className="num block font-semibold">{formatMoney(inv.total)}</span>
+                      <Badge tone="neutral">fatura aberta</Badge>
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </Collapsible>
+      </section>
+
+      {/* Metas: uma linha com o andamento; abre para ver cada meta */}
+      <section aria-label="Metas">
+        <Collapsible
+          title="Metas"
+          summary={goals.length === 0 ? "Nenhuma meta ainda" : `${goals.length === 1 ? "1 meta" : `${goals.length} metas`} · média de ${averageGoal}% do valor-alvo`}
+          href="/metas"
+          hrefLabel="Ver metas"
+        >
+          {goals.length === 0 ? (
             <EmptyState
               icon={<Target className="size-6" />}
               title="Nenhuma meta ainda"
               text="Defina um valor-alvo e acompanhe quanto já acumulou."
               action={<Link href="/metas" className="font-semibold text-brand">Criar meta</Link>}
             />
-          </div>
-        ) : (
-          <div className="card space-y-4 p-4">
-            {goals.slice(0, 3).map((g) => {
-              const p = goalProgress(g.saved_amount, g.target_amount);
-              return (
-                <div key={g.id}>
-                  <div className="mb-1.5 flex justify-between text-sm">
-                    <span className="font-medium">{g.name}</span>
-                    <span className="num text-muted">
-                      {formatMoney(g.saved_amount)} de {formatMoney(g.target_amount)}
-                    </span>
+          ) : (
+            <div className="space-y-4 p-4">
+              {goals.slice(0, 3).map((g) => {
+                const p = goalProgress(g.saved_amount, g.target_amount);
+                return (
+                  <div key={g.id}>
+                    <div className="mb-1.5 flex justify-between gap-2 text-sm">
+                      <span className="truncate font-medium">{g.name}</span>
+                      <span className="num shrink-0 text-muted">
+                        {formatMoney(g.saved_amount)} de {formatMoney(g.target_amount)}
+                      </span>
+                    </div>
+                    <ProgressBar value={p} color={g.color} label={`Progresso da meta ${g.name}`} />
                   </div>
-                  <ProgressBar value={p} color={g.color} label={`Progresso da meta ${g.name}`} />
-                </div>
-              );
-            })}
-          </div>
-        )}
+                );
+              })}
+            </div>
+          )}
+        </Collapsible>
       </section>
-
     </div>
   );
 }
@@ -281,7 +297,7 @@ function SectionTitle({ id, title, href }: { id: string; title: string; href?: s
         {title}
       </h2>
       {href ? (
-        <Link href={href} className="inline-flex items-center text-sm font-semibold text-brand">
+        <Link href={href} className="-mr-2 inline-flex min-h-11 items-center px-2 text-sm font-semibold text-brand">
           Ver tudo <ChevronRight className="size-4" />
         </Link>
       ) : null}

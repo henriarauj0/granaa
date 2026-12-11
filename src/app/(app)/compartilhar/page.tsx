@@ -97,7 +97,7 @@ export default function CompartilharPage() {
                       // sem permissão: o texto continua visível para copiar à mão
                     }
                   }}
-                  className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink-2"
+                  className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink-2"
                 >
                   {copied ? <Check className="size-4 text-income" /> : <Copy className="size-4" />}
                 </button>
@@ -161,7 +161,7 @@ export default function CompartilharPage() {
                   </span>
                   <Button
                     variant="danger"
-                    className="min-h-10 px-3 text-sm"
+                    className="min-h-11 px-3 text-sm"
                     disabled={busy}
                     onClick={() => {
                       if (window.confirm(`Tirar o acesso de ${m.member_email}? A pessoa deixa de ver suas finanças na hora.`))
@@ -191,13 +191,13 @@ export default function CompartilharPage() {
                   {ledger.owner === l.owner_id ? (
                     <span className="text-xs font-semibold text-brand">Aberta agora</span>
                   ) : (
-                    <Button variant="secondary" className="min-h-10 px-3 text-sm" onClick={() => switchLedger(l.owner_id)}>
+                    <Button variant="secondary" className="min-h-11 px-3 text-sm" onClick={() => switchLedger(l.owner_id)}>
                       Abrir
                     </Button>
                   )}
                   <Button
                     variant="ghost"
-                    className="min-h-10 px-3 text-sm"
+                    className="min-h-11 px-3 text-sm"
                     disabled={busy}
                     onClick={() => {
                       if (window.confirm(`Sair das finanças de ${l.name}? Para voltar, a pessoa precisa mandar outro convite.`))

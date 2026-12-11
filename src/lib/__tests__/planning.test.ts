@@ -158,3 +158,24 @@ describe("origem do lançamento", () => {
     expect(transactionOrigin({ import_id: null, notes: null })).toBeNull();
   });
 });
+
+describe("categoria sugerida pela descrição", () => {
+  const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+  const valid = new Set(["merc", "rest", "sal"]);
+  const list = [
+    tx({ description: "Padaria Pão Quente", category_id: "rest", date: "2026-11-02" }),
+    tx({ description: "padaria pao quente", category_id: "merc", date: "2026-12-01" }), // mais recente vence
+    tx({ description: "Uber", category_id: "gone", date: "2026-12-02" }), // categoria que não existe mais
+    tx({ description: "Salário", kind: "income", category_id: "sal", date: "2026-12-01" }),
+    tx({ description: "Café", category_id: null, date: "2026-12-03" }),
+  ];
+  it("usa a do lançamento mais recente com a mesma descrição e o mesmo tipo", async () => {
+    const { suggestCategoryId } = await import("../finance");
+    expect(suggestCategoryId(list, "PADARIA pão quente ", "expense", norm, valid)).toBe("merc");
+    expect(suggestCategoryId(list, "Salario", "income", norm, valid)).toBe("sal");
+    expect(suggestCategoryId(list, "Salario", "expense", norm, valid)).toBeNull(); // tipo diferente
+    expect(suggestCategoryId(list, "Uber", "expense", norm, valid)).toBeNull(); // categoria apagada
+    expect(suggestCategoryId(list, "Café", "expense", norm, valid)).toBeNull(); // sem categoria
+    expect(suggestCategoryId(list, "P", "expense", norm, valid)).toBeNull(); // curto demais
+  });
+});

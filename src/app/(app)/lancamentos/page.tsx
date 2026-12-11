@@ -279,7 +279,7 @@ function Lancamentos() {
                   setSource("");
                   setCategory("");
                 }}
-                className="min-h-10 px-1 text-sm font-semibold text-brand"
+                className="min-h-11 px-1 text-sm font-semibold text-brand"
               >
                 Limpar filtros
               </button>
@@ -363,7 +363,7 @@ function Lancamentos() {
             <button
               type="button"
               onClick={() => setSelected(chosen.length === filtered.length ? new Set() : new Set(filtered.map((t) => t.id)))}
-              className="min-h-10 rounded-full px-3 text-sm font-semibold text-brand hover:bg-surface-2"
+              className="min-h-11 rounded-full px-3 text-sm font-semibold text-brand hover:bg-surface-2"
             >
               {chosen.length === filtered.length && filtered.length > 0 ? "Desmarcar" : "Marcar todos"}
             </button>
@@ -371,7 +371,7 @@ function Lancamentos() {
               type="button"
               disabled={chosen.length === 0 || busy}
               onClick={() => setRecategorizing(true)}
-              className={`size-10 ${ROUND} disabled:opacity-40`}
+              className={`size-11 ${ROUND} disabled:opacity-40`}
               aria-label="Trocar categoria dos marcados"
               title="Trocar categoria"
             >
@@ -381,7 +381,7 @@ function Lancamentos() {
               type="button"
               disabled={chosen.length === 0 || busy}
               onClick={removeSelected}
-              className="inline-flex size-10 items-center justify-center rounded-full bg-danger-soft text-expense disabled:opacity-40"
+              className="inline-flex size-11 items-center justify-center rounded-full bg-danger-soft text-expense disabled:opacity-40"
               aria-label="Excluir os marcados"
               title="Excluir"
             >

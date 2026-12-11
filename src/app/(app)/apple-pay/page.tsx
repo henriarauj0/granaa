@@ -424,7 +424,7 @@ function CopyValue({ value }: { value: string }) {
             // sem permissão de área de transferência: o texto continua visível para copiar à mão
           }
         }}
-        className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink-2"
+        className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink-2"
         aria-label="Copiar"
         title="Copiar"
       >

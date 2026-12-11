@@ -121,7 +121,7 @@ export default function InvestimentosPage() {
                 <p className="num truncate text-2xl font-bold tracking-tight">{formatMoney(total)}</p>
               </div>
               <select
-                className="field min-h-9 w-auto shrink-0 rounded-full py-0 pl-4 text-sm"
+                className="field min-h-11 w-auto shrink-0 rounded-full py-0 pl-4 text-sm"
                 aria-label="Agrupar por"
                 value={view}
                 onChange={(e) => setView(e.target.value as View)}
@@ -201,7 +201,7 @@ export default function InvestimentosPage() {
                 Últimas movimentações
               </h2>
               <select
-                className="field min-h-10 w-auto rounded-full py-0 pl-4 text-sm"
+                className="field min-h-11 w-auto rounded-full py-0 pl-4 text-sm"
                 aria-label="Mês das movimentações"
                 value={monthFilter}
                 onChange={(e) => {
@@ -357,7 +357,7 @@ function AssetForm({
           <span className="text-sm text-ink-2">
             Valor hoje <strong className="num block text-base text-ink">{formatMoney(value)}</strong>
           </span>
-          <Button type="button" variant="secondary" className="min-h-10 bg-surface" onClick={() => onMove(asset.id)}>
+          <Button type="button" variant="secondary" className="min-h-11 bg-surface" onClick={() => onMove(asset.id)}>
             <Plus className="size-4" /> Movimentar
           </Button>
         </div>

@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { createRecurringFromTransaction, createTransaction, deleteInstallmentGroup, deleteTransaction, updateTransaction } from "@/lib/api";
 import { addMonths, fullDate, isValidISODate, monthLabel, today } from "@/lib/dates";
-import { invoiceMonthFor, ORIGIN_LABEL, transactionOrigin } from "@/lib/finance";
+import { normalizeDescription } from "@/lib/import/categorize";
+import { invoiceMonthFor, ORIGIN_LABEL, suggestCategoryId, transactionOrigin } from "@/lib/finance";
 import { formatMoney, splitInstallments } from "@/lib/money";
 import type { Transaction, TransactionKind } from "@/lib/types";
 import { useData } from "./data-provider";
@@ -16,7 +17,7 @@ type FormKind = "expense" | "income" | "transfer";
 
 export function TransactionForm({ original }: { original?: Transaction }) {
   const router = useRouter();
-  const { accounts, cards, categories, reload, cardById, planningReady } = useData();
+  const { accounts, cards, categories, transactions, reload, cardById, planningReady } = useData();
   const activeAccounts = accounts.filter((a) => !a.archived || a.id === original?.account_id || a.id === original?.to_account_id);
   const activeCards = cards.filter((c) => !c.archived || c.id === original?.card_id);
 
@@ -28,6 +29,8 @@ export function TransactionForm({ original }: { original?: Transaction }) {
   const [description, setDescription] = useState(original?.description ?? "");
   const [date, setDate] = useState(original?.date ?? today());
   const [categoryId, setCategoryId] = useState<string>(original?.category_id ?? "");
+  // enquanto a pessoa não escolhe a categoria, vale a sugerida pela descrição
+  const [categoryTouched, setCategoryTouched] = useState(!!original);
   // origem: "a:<id>" para conta, "c:<id>" para cartão
   const [source, setSource] = useState<string>(() => {
     if (original?.card_id && !isCardPayment) return `c:${original.card_id}`;
@@ -44,6 +47,16 @@ export function TransactionForm({ original }: { original?: Transaction }) {
   const [saving, setSaving] = useState(false);
 
   const kindCategories = categories.filter((c) => c.kind === (kind === "income" ? "income" : "expense"));
+  const suggestedCategory = useMemo(
+    () =>
+      kind === "transfer" || original
+        ? null
+        : suggestCategoryId(transactions, description, kind, normalizeDescription, new Set(kindCategories.map((c) => c.id))),
+    // kindCategories muda de identidade a cada render; o tipo e a lista de categorias bastam
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [transactions, description, kind, original, categories],
+  );
+  const effectiveCategory = categoryTouched ? categoryId : suggestedCategory ?? "";
   const selectedCard = source.startsWith("c:") ? cardById.get(source.slice(2)) ?? null : null;
   const accountId = source.startsWith("a:") ? source.slice(2) : null;
   // lançamento anterior ao acerto de saldo da conta fica só no histórico
@@ -80,7 +93,7 @@ export function TransactionForm({ original }: { original?: Transaction }) {
       description,
       amount,
       date,
-      categoryId: categoryId || null,
+      categoryId: effectiveCategory || null,
       accountId: isCardPayment ? original!.account_id : accountId,
       cardId: isCardPayment ? original!.card_id : selectedCard?.id ?? null,
       toAccountId: kind === "transfer" ? toAccount : null,
@@ -122,6 +135,14 @@ export function TransactionForm({ original }: { original?: Transaction }) {
     }
   }
 
+  // lançamento novo: só o essencial na tela; data, repetição e observação ficam em "Mais opções"
+  const compact = !original;
+  const dateField = (
+    <Field label="Data">
+      {(id) => <input id={id} type="date" className="field" value={date} onChange={(e) => setDate(e.target.value)} />}
+    </Field>
+  );
+
   return (
     <form onSubmit={save} className="space-y-5">
       {isCardPayment ? (
@@ -135,6 +156,7 @@ export function TransactionForm({ original }: { original?: Transaction }) {
           onChange={(k) => {
             setKind(k);
             setCategoryId("");
+            setCategoryTouched(false);
             if (k !== "expense" && source.startsWith("c:") && k === "transfer") {
               setSource(activeAccounts[0] ? `a:${activeAccounts[0].id}` : "");
             }
@@ -164,14 +186,23 @@ export function TransactionForm({ original }: { original?: Transaction }) {
         )}
       </Field>
 
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Data">
-          {(id) => <input id={id} type="date" className="field" value={date} onChange={(e) => setDate(e.target.value)} />}
-        </Field>
+      <div className={compact ? "" : "grid grid-cols-2 gap-3"}>
+        {compact ? null : dateField}
         {kind !== "transfer" && !isCardPayment ? (
-          <Field label="Categoria">
+          <Field
+            label="Categoria"
+            hint={!categoryTouched && suggestedCategory ? "Sugerida pelo último lançamento com esta descrição." : undefined}
+          >
             {(id) => (
-              <select id={id} className="field" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+              <select
+                id={id}
+                className="field"
+                value={effectiveCategory}
+                onChange={(e) => {
+                  setCategoryId(e.target.value);
+                  setCategoryTouched(true);
+                }}
+              >
                 <option value="">Sem categoria</option>
                 {kindCategories.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -275,23 +306,54 @@ export function TransactionForm({ original }: { original?: Transaction }) {
         </p>
       ) : null}
 
-      {canRepeat ? (
-        <label className="flex items-start gap-3 rounded-xl bg-surface-2 p-3 text-sm">
-          <input type="checkbox" className="mt-0.5 size-4 accent-brand" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} />
-          <span>
-            <span className="block font-medium">Repetir todo mês</span>
-            <span className="text-muted">
-              {isValidISODate(date)
-                ? `Entra sozinho todo dia ${Number(date.slice(8, 10))}. Altere ou desligue em Mais → Recorrentes.`
-                : "Entra sozinho todo mês no mesmo dia."}
-            </span>
-          </span>
-        </label>
-      ) : null}
+      {compact ? (
+        <details className="group rounded-2xl border border-line">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-sm font-semibold text-ink-2 [&::-webkit-details-marker]:hidden">
+            Mais opções
+            <span className="text-xs font-normal text-muted">data, repetir, observação</span>
+          </summary>
+          <div className="space-y-5 border-t border-line p-4">
+            {dateField}
+              {canRepeat ? (
+                <label className="flex items-start gap-3 rounded-xl bg-surface-2 p-3 text-sm">
+                  <input type="checkbox" className="mt-0.5 size-4 accent-brand" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} />
+                  <span>
+                    <span className="block font-medium">Repetir todo mês</span>
+                    <span className="text-muted">
+                      {isValidISODate(date)
+                        ? `Entra sozinho todo dia ${Number(date.slice(8, 10))}. Altere ou desligue em Mais → Recorrentes.`
+                        : "Entra sozinho todo mês no mesmo dia."}
+                    </span>
+                  </span>
+                </label>
+              ) : null}
 
-      <Field label="Observação (opcional)">
-        {(id) => <textarea id={id} className="field min-h-20" maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} />}
-      </Field>
+              <Field label="Observação (opcional)">
+                {(id) => <textarea id={id} className="field min-h-20" maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} />}
+              </Field>
+          </div>
+        </details>
+      ) : (
+        <>
+          {canRepeat ? (
+            <label className="flex items-start gap-3 rounded-xl bg-surface-2 p-3 text-sm">
+              <input type="checkbox" className="mt-0.5 size-4 accent-brand" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} />
+              <span>
+                <span className="block font-medium">Repetir todo mês</span>
+                <span className="text-muted">
+                  {isValidISODate(date)
+                    ? `Entra sozinho todo dia ${Number(date.slice(8, 10))}. Altere ou desligue em Mais → Recorrentes.`
+                    : "Entra sozinho todo mês no mesmo dia."}
+                </span>
+              </span>
+            </label>
+          ) : null}
+
+          <Field label="Observação (opcional)">
+            {(id) => <textarea id={id} className="field min-h-20" maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} />}
+          </Field>
+        </>
+      )}
 
       <ErrorBox>{error}</ErrorBox>
 

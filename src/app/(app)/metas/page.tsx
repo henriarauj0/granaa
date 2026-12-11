@@ -51,7 +51,7 @@ export default function MetasPage() {
               <h2 id="metas-h" className="flex items-center gap-2 text-lg font-medium">
                 <Target className="size-5 text-ink-2" /> Suas metas <span className="text-sm text-muted">({goals.length})</span>
               </h2>
-              <IconButton label="Nova meta" onClick={() => setEditing("new")} className="size-10 bg-brand text-on-brand hover:bg-brand-strong">
+              <IconButton label="Nova meta" onClick={() => setEditing("new")} className="bg-brand text-on-brand hover:bg-brand-strong">
                 <Plus className="size-5" />
               </IconButton>
             </div>

@@ -333,7 +333,7 @@ export default function ImportarPage() {
         </label>
 
         <details className="rounded-xl bg-surface-2 px-4 py-3 text-sm text-ink-2">
-          <summary className="flex cursor-pointer items-center gap-2 font-medium text-ink">
+          <summary className="-my-3 flex min-h-11 cursor-pointer items-center gap-2 font-medium text-ink">
             <Info className="size-4" /> Onde baixo o extrato?
           </summary>
           <p className="mt-2">
@@ -467,7 +467,7 @@ export default function ImportarPage() {
                       <div className="grid grid-cols-2 gap-2">
                         <select
                           aria-label={`Ação para ${r.description}`}
-                          className="field min-h-10"
+                          className="field min-h-11"
                           value={r.action}
                           onChange={(e) => setRowAction(i, e.target.value)}
                         >
@@ -485,7 +485,7 @@ export default function ImportarPage() {
                         {r.action === "expense" || r.action === "income" ? (
                           <select
                             aria-label={`Categoria de ${r.description}`}
-                            className="field min-h-10"
+                            className="field min-h-11"
                             value={r.categoryId}
                             onChange={(e) => setRowCategory(i, e.target.value)}
                           >

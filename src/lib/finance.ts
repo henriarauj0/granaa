@@ -351,3 +351,26 @@ export function monthlyNeeded(saved: number, target: number, deadline: string | 
   const months = Math.max(1, (dy - ry) * 12 + (dm - rm) + 1);
   return cents(remaining / months);
 }
+
+/**
+ * Categoria sugerida pela descrição: a do lançamento mais recente com a mesma
+ * descrição (ignorando acento, maiúsculas e espaços) e o mesmo tipo. `normalize`
+ * vem da importação, para as duas telas concordarem. Devolve null se não houver.
+ */
+export function suggestCategoryId(
+  transactions: Transaction[],
+  description: string,
+  kind: "income" | "expense",
+  normalize: (s: string) => string,
+  validIds: Set<string>,
+): string | null {
+  const key = normalize(description);
+  if (key.length < 2) return null;
+  let best: Transaction | null = null;
+  for (const t of transactions) {
+    if (t.kind !== kind || !t.category_id || !validIds.has(t.category_id)) continue;
+    if (normalize(t.description) !== key) continue;
+    if (!best || t.date > best.date || (t.date === best.date && t.created_at > best.created_at)) best = t;
+  }
+  return best?.category_id ?? null;
+}
