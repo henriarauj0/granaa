@@ -26,6 +26,7 @@ function tokens(selector: string): Record<string, Color> {
 
 const light = tokens(":root {");
 const dark = { ...light, ...tokens(':root[data-theme="dark"],\n.scope-dark {') };
+const company = { ...dark, ...tokens(':root[data-space="company"],\n:root[data-space="company"] .scope-dark {') };
 
 /** Soma as camadas translúcidas, da de baixo para a de cima. */
 const stack = (...layers: Color[]) =>
@@ -45,6 +46,7 @@ const SERIES = ["series-1", "series-2", "series-3", "series-4", "series-5", "ser
 describe.each([
   ["claro", light],
   ["escuro", dark],
+  ["da empresa", company],
 ])("contraste no tema %s", (_name, t) => {
   // o vidro deixa ver o fundo, que varia entre --bg e --bg-peak: confere os dois extremos,
   // com e sem o bloco cinza por cima, e a superfície opaca das folhas
@@ -85,11 +87,15 @@ describe.each([
   });
 });
 
-it("texto do topo verde do Início passa de 4,5:1 em toda a extensão do degradê", () => {
-  const start = css.indexOf(".hero {");
+it.each([
+  ["verde", "\n  .hero {", dark],
+  ["da empresa", '[data-space="company"] .hero {', company],
+])("texto do topo %s do Início passa de 4,5:1 em toda a extensão do degradê", (_name, selector, t) => {
+  const start = css.indexOf(selector);
+  expect(start).toBeGreaterThan(0);
   const stops = [...css.slice(start, css.indexOf("}", start)).matchAll(/#[0-9a-f]{6}/gi)].map(([hex]) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
   expect(stops.length).toBeGreaterThan(2);
   for (const bg of stops) {
-    for (const c of ["ink", "ink-2"]) expect(ratio(stack(dark[c]), bg), c).toBeGreaterThanOrEqual(4.5);
+    for (const c of ["ink", "ink-2"]) expect(ratio(stack(t[c]), bg), c).toBeGreaterThanOrEqual(4.5);
   }
 });

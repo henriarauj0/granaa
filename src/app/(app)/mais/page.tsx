@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Landmark, LogOut, Repeat, Smartphone, Tags, Upload, Users } from "lucide-react";
+import { Building2, ChevronRight, CreditCard, Landmark, LogOut, Repeat, Smartphone, Tags, Upload, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -21,11 +21,20 @@ const LINKS = [
   { href: "/importar", label: "Importar extrato", text: "Arquivos OFX, CSV ou XLS do banco", icon: Upload },
   { href: "/apple-pay", label: "Apple Pay", text: "Registrar compras por aproximação no iPhone", icon: Smartphone },
   { href: "/compartilhar", label: "Compartilhar", text: "Dar acesso às suas finanças a outra pessoa", icon: Users },
+  { href: "/empresa", label: "Empresas", text: "Finanças da sua empresa, separadas das pessoais", icon: Building2 },
+];
+
+// o Apple Pay e o compartilhamento pessoal não valem para a empresa
+const COMPANY_LINKS = [
+  { href: "/empresa", label: "Empresa", text: "Dados da empresa e donos", icon: Building2 },
+  { href: "/cartoes", label: "Cartões", text: "Faturas e limites dos cartões da empresa", icon: CreditCard },
+  ...LINKS.filter((l) => ["/contas", "/recorrentes", "/categorias", "/importar"].includes(l.href)),
 ];
 
 export default function MaisPage() {
   const { session } = useAuth();
-  const { profile, photoReady, reload } = useData();
+  const { profile, photoReady, reload, ledger } = useData();
+  const company = ledger.company !== null;
   const router = useRouter();
   const [name, setName] = useState(profile?.full_name ?? "");
   const [msg, setMsg] = useState<string | null>(null);
@@ -76,7 +85,7 @@ export default function MaisPage() {
     <>
       <PageHeader title="Mais" back="/inicio" />
       <div className="card divide-y divide-line overflow-hidden">
-        {LINKS.map(({ href, label, text, icon: Icon }) => (
+        {(company ? COMPANY_LINKS : LINKS).map(({ href, label, text, icon: Icon }) => (
           <Link key={href} href={href} className="flex items-center gap-3 p-4 hover:bg-surface-2">
             <span className="flex size-10 items-center justify-center rounded-full bg-brand-soft text-brand">
               <Icon className="size-5" />
@@ -92,8 +101,14 @@ export default function MaisPage() {
 
       <section className="card mt-6 p-5">
         <h2 className="mb-1 font-medium">Aparência</h2>
-        <p className="mb-4 text-sm text-muted">No automático, o app segue o modo claro ou escuro do aparelho.</p>
-        <ThemePicker />
+        {company ? (
+          <p className="text-sm text-muted">O perfil da empresa é sempre preto. Para mudar o tema do seu perfil pessoal, volte para ele.</p>
+        ) : (
+          <>
+            <p className="mb-4 text-sm text-muted">No automático, o app segue o modo claro ou escuro do aparelho.</p>
+            <ThemePicker />
+          </>
+        )}
       </section>
 
       <section id="perfil" className="card mt-6 scroll-mt-6 p-5">

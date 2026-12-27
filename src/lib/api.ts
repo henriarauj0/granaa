@@ -5,8 +5,11 @@ import { dueOccurrences, recurringImportId } from "./recurring";
 import { getSupabase } from "./supabase";
 import type {
   Account,
+  Bill,
   Category,
   CategoryBudget,
+  Company,
+  Contact,
   CreditCard,
   Goal,
   Investment,
@@ -35,6 +38,8 @@ function check<T>(res: { data: T; error: { message: string } | null }): T {
   return res.data;
 }
 
+export const COMPANY_MIGRATION = "supabase/migrations/20261228000000_perfil_empresa.sql";
+
 function translateDbError(message: string): string {
   if (message.includes("transactions_shape")) return "Combinação inválida de conta/cartão para este tipo de lançamento.";
   if (message.includes("Categoria inválida")) return "Categoria inválida.";
@@ -47,6 +52,8 @@ function translateDbError(message: string): string {
   if (message.includes("recurring_source")) return "Escolha uma conta ou um cartão.";
   if (/criar_convite|aceitar_convite|ver_convite|ledger_members/.test(message) && /does not exist|schema cache|Could not find/.test(message))
     return "Para compartilhar, rode no Supabase a migração supabase/migrations/20261212000000_compartilhamento.sql.";
+  if (/criar_empresa|ledgers|contacts|bills|contact_id|cost_group|quitar_conta|registrar_pro_labore/.test(message) && /does not exist|schema cache|Could not find/.test(message))
+    return `Para usar o perfil da empresa, rode no Supabase a migração ${COMPANY_MIGRATION}.`;
   if (/'icon' column|column .*icon/i.test(message))
     return "Para guardar ícones, rode no Supabase a migração supabase/migrations/20261125000000_icones.sql.";
   return message;
@@ -68,6 +75,8 @@ export interface TransactionInput {
   installments: number;
   notes: string | null;
   invoiceMonth?: string | null;
+  /** fornecedor ou funcionário; só vai ao banco nas finanças de empresa */
+  contactId?: string | null;
 }
 
 /** Monta as linhas a inserir; compras parceladas viram uma linha por parcela. */
@@ -87,6 +96,7 @@ export function buildTransactionRows(input: TransactionInput, card: CreditCard |
     installment_group: null,
     import_id: null,
     notes: input.notes?.trim() || null,
+    ...(input.contactId === undefined ? {} : { contact_id: input.contactId }),
   };
   if (!card) return [base];
 
@@ -203,7 +213,7 @@ export async function deleteCard(id: string) {
   check(await getSupabase().from("credit_cards").delete().eq("id", id));
 }
 
-type CategoryInput = Pick<Category, "name" | "kind" | "color"> & WithIcon;
+type CategoryInput = Pick<Category, "name" | "kind" | "color" | "cost_group"> & WithIcon;
 export async function saveCategory(input: CategoryInput, id?: string): Promise<string> {
   const supabase = getSupabase();
   if (id) {
@@ -449,13 +459,20 @@ export interface SharedLedger {
   name: string;
 }
 
-/** Gera um convite de uso único (vale 7 dias) e devolve o código. */
-export async function createInvite(): Promise<string> {
-  return check(await getSupabase().rpc("criar_convite")) as string;
+/** Gera um convite de uso único (vale 7 dias) e devolve o código. Sem empresa, vale para as finanças pessoais. */
+export async function createInvite(companyId?: string): Promise<string> {
+  return check(await getSupabase().rpc("criar_convite", companyId ? { espaco: companyId } : undefined)) as string;
 }
 
-export async function viewInvite(code: string): Promise<{ dono: string; proprio: boolean }> {
-  return check(await getSupabase().rpc("ver_convite", { codigo: code })) as { dono: string; proprio: boolean };
+export interface InviteView {
+  dono: string;
+  proprio: boolean;
+  /** ausente antes da migração do perfil de empresa */
+  empresa?: boolean;
+}
+
+export async function viewInvite(code: string): Promise<InviteView> {
+  return check(await getSupabase().rpc("ver_convite", { codigo: code })) as InviteView;
 }
 
 export async function acceptInvite(code: string): Promise<string> {
@@ -463,27 +480,31 @@ export async function acceptInvite(code: string): Promise<string> {
   return res.dono_id;
 }
 
-/** Quem tem acesso às minhas finanças. */
-export async function listMembers(myId: string): Promise<LedgerMember[]> {
+/** Quem tem acesso às finanças `ledgerId` (as minhas ou as de uma empresa). */
+export async function listMembers(ledgerId: string): Promise<LedgerMember[]> {
   const { data, error } = await getSupabase()
     .from("ledger_members")
     .select("member_id, member_email, created_at")
-    .eq("owner_id", myId)
+    .eq("owner_id", ledgerId)
     .order("created_at");
   if (error) throw new Error(translateDbError(error.message));
   return data as LedgerMember[];
 }
 
-/** Finanças de outras pessoas que eu posso abrir (vazio se a migração não foi rodada). */
-export async function listSharedWithMe(myId: string): Promise<SharedLedger[]> {
+/** Finanças de outras pessoas que eu posso abrir (vazio se a migração não foi rodada). As empresas vêm em listCompanies. */
+export async function listSharedWithMe(myId: string, companyIds: ReadonlySet<string>): Promise<SharedLedger[]> {
   const supabase = getSupabase();
   const { data, error } = await supabase.from("ledger_members").select("owner_id").eq("member_id", myId);
   if (error) {
     if (error.code === "42P01" || error.code === "PGRST205" || /does not exist|schema cache/i.test(error.message)) return [];
     throw new Error(translateDbError(error.message));
   }
-  const ids = (data as Array<{ owner_id: string }>).map((r) => r.owner_id);
-  if (ids.length === 0) return [];
+  const ids = (data as Array<{ owner_id: string }>).map((r) => r.owner_id).filter((id) => !companyIds.has(id));
+  return ids.length === 0 ? [] : namesOf(ids);
+}
+
+async function namesOf(ids: string[]): Promise<SharedLedger[]> {
+  const supabase = getSupabase();
   const profiles = check(await supabase.from("profiles").select("id, full_name").in("id", ids)) as Array<{ id: string; full_name: string }>;
   const names = new Map(profiles.map((p) => [p.id, p.full_name]));
   return ids.map((id) => ({ owner_id: id, name: names.get(id)?.trim() || "Sem nome" }));
@@ -500,4 +521,94 @@ export async function leaveLedger(ownerId: string, myId: string) {
 /** Cancela os convites ainda não usados. */
 export async function cancelInvites(myId: string) {
   check(await getSupabase().from("ledger_invites").delete().eq("owner_id", myId).is("used_at", null));
+}
+
+// ---------------------------------------------------------------------------
+// Perfil de empresa
+// ---------------------------------------------------------------------------
+
+/** Empresas a que tenho acesso; null se a migração ainda não foi rodada. */
+export async function listCompanies(): Promise<Company[] | null> {
+  const { data, error } = await getSupabase().from("ledgers").select("id, name, tax_id, created_by").eq("kind", "company").order("created_at");
+  if (error) {
+    if (error.code === "42P01" || error.code === "PGRST205" || /does not exist|schema cache/i.test(error.message)) return null;
+    throw new Error(translateDbError(error.message));
+  }
+  return data as Company[];
+}
+
+export async function createCompany(name: string, taxId: string): Promise<string> {
+  return check(await getSupabase().rpc("criar_empresa", { nome: name, cnpj: taxId })) as string;
+}
+
+export async function updateCompany(id: string, name: string, taxId: string) {
+  check(await getSupabase().from("ledgers").update({ name: name.trim(), tax_id: taxId.trim() || null }).eq("id", id));
+}
+
+/** Apaga a empresa e tudo o que há nela. */
+export async function deleteCompany(id: string) {
+  check(await getSupabase().from("ledgers").delete().eq("id", id));
+}
+
+export type ContactInput = Omit<Contact, "id" | "created_at">;
+export async function saveContact(input: ContactInput, id?: string) {
+  const row = { ...input, salary: cents(input.salary), charges: cents(input.charges), benefits: cents(input.benefits) };
+  const supabase = getSupabase();
+  if (id) check(await supabase.from("contacts").update(row).eq("id", id));
+  else check(await supabase.from("contacts").insert(owned(row)));
+}
+export async function deleteContact(id: string) {
+  check(await getSupabase().from("contacts").delete().eq("id", id));
+}
+
+export type BillInput = Pick<Bill, "kind" | "description" | "amount" | "due_date" | "category_id" | "contact_id" | "notes">;
+/** Cria a conta; com `months` maior que 1, uma por mês, no mesmo dia. */
+export async function createBill(input: BillInput, months = 1) {
+  const rows = Array.from({ length: Math.min(60, Math.max(1, months)) }, (_, i) => owned({ ...input, amount: cents(input.amount), due_date: addMonths(input.due_date, i) }));
+  check(await getSupabase().from("bills").insert(rows));
+}
+export async function updateBill(id: string, input: BillInput) {
+  check(await getSupabase().from("bills").update({ ...input, amount: cents(input.amount) }).eq("id", id));
+}
+export async function deleteBill(id: string) {
+  check(await getSupabase().from("bills").delete().eq("id", id));
+}
+
+/** Quita a conta e cria o lançamento correspondente, numa operação só do banco. */
+export async function payBill(id: string, p: { date: string; amount: number; accountId: string | null; card: CreditCard | null }) {
+  check(
+    await getSupabase().rpc("quitar_conta", {
+      conta: id,
+      data: p.date,
+      valor: cents(p.amount),
+      da_conta: p.accountId,
+      do_cartao: p.card?.id ?? null,
+      mes_fatura: p.card ? invoiceMonthFor(p.date, p.card.closing_day, p.card.due_day) : null,
+    }),
+  );
+}
+
+/** Grava as contas da folha que ainda não existem; devolve quantas entraram. */
+export async function insertPayroll(rows: Array<BillInput & { source_key: string }>): Promise<number> {
+  if (rows.length === 0) return 0;
+  const data = check(await getSupabase().from("bills").upsert(rows.map(owned), { onConflict: "user_id,source_key", ignoreDuplicates: true }).select("id"));
+  return data?.length ?? 0;
+}
+
+/** Sai da empresa e entra nas finanças pessoais de quem está logado. */
+export async function registerProLabore(p: { companyId: string; amount: number; date: string; companyAccount: string; personalAccount: string }) {
+  check(
+    await getSupabase().rpc("registrar_pro_labore", {
+      empresa: p.companyId,
+      valor: cents(p.amount),
+      data: p.date,
+      conta_empresa: p.companyAccount,
+      conta_pessoal: p.personalAccount,
+    }),
+  );
+}
+
+/** Contas pessoais de quem está logado, para receber o pró-labore com a empresa aberta. */
+export async function listPersonalAccounts(myId: string): Promise<Array<Pick<Account, "id" | "name">>> {
+  return check(await getSupabase().from("accounts").select("id, name").eq("user_id", myId).eq("archived", false).order("created_at")) as Array<Pick<Account, "id" | "name">>;
 }

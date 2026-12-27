@@ -24,18 +24,22 @@ export function OriginMark({ origin }: { origin: TransactionOrigin }) {
 export function TransactionRow({
   t,
   showDate = false,
+  hideContact = false,
   boxed = false,
   selected,
   onToggle,
 }: {
   t: Transaction;
   showDate?: boolean;
+  /** na tela do próprio fornecedor ou funcionário, o nome já está no título */
+  hideContact?: boolean;
   /** cartão próprio, como na lista de Lançamentos */
   boxed?: boolean;
   selected?: boolean;
   onToggle?: (id: string) => void;
 }) {
-  const { categoryById, accountById, cardById } = useData();
+  const { categoryById, accountById, cardById, contactById } = useData();
+  const contact = t.contact_id && !hideContact ? contactById.get(t.contact_id)?.name : null;
   const category = t.category_id ? categoryById.get(t.category_id) : null;
   const card = t.card_id ? cardById.get(t.card_id) : null;
   const where = transactionSource(t, (id) => accountById.get(id)?.name, (id) => cardById.get(id)?.name);
@@ -83,7 +87,7 @@ export function TransactionRow({
         <span className="flex items-center gap-1 text-xs text-muted">
           {card && t.kind !== "card_payment" ? <CreditCard className="size-3 shrink-0" aria-label="Cartão" /> : null}
           {origin ? <OriginMark origin={origin} /> : null}
-          <span className="truncate">{[showDate ? shortDate(t.date) : null, category?.name ?? kindName, where].filter(Boolean).join(" · ")}</span>
+          <span className="truncate">{[showDate ? shortDate(t.date) : null, contact && !t.description.includes(contact) ? contact : null, category?.name ?? kindName, where].filter(Boolean).join(" · ")}</span>
         </span>
       </span>
       <Money value={t.amount} kind={sign} className="text-sm font-semibold" />

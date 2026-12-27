@@ -46,6 +46,54 @@ export interface Category {
   color: string;
   /** chave do ícone na galeria; vazio = automático pelo nome */
   icon?: string | null;
+  /** só nas empresas: em que bloco do Início a despesa entra */
+  cost_group?: CostGroup | null;
+}
+
+/** Blocos em que o Início da empresa divide o que saiu. */
+export type CostGroup = "suppliers" | "staff" | "taxes" | "owners" | "other";
+
+export interface Company {
+  id: string;
+  name: string;
+  tax_id: string | null;
+  /** quem criou; só essa pessoa convida e tira donos */
+  created_by: string | null;
+}
+
+export type ContactKind = "supplier" | "employee";
+
+/** Fornecedor ou funcionário de uma empresa. */
+export interface Contact {
+  id: string;
+  kind: ContactKind;
+  name: string;
+  tax_id: string | null;
+  /** o que o fornecedor vende ou o cargo do funcionário */
+  role: string | null;
+  salary: number;
+  charges: number;
+  benefits: number;
+  pay_day: number;
+  active: boolean;
+  notes: string | null;
+  created_at: string;
+}
+
+/** Conta a pagar (expense) ou a receber (income). Quitada quando tem lançamento. */
+export interface Bill {
+  id: string;
+  kind: "expense" | "income";
+  description: string;
+  amount: number;
+  /** YYYY-MM-DD */
+  due_date: string;
+  category_id: string | null;
+  contact_id: string | null;
+  transaction_id: string | null;
+  source_key: string | null;
+  notes: string | null;
+  created_at: string;
 }
 
 export interface Transaction {
@@ -66,6 +114,8 @@ export interface Transaction {
   installment_group: string | null;
   import_id: string | null;
   notes: string | null;
+  /** fornecedor ou funcionário (só nas empresas) */
+  contact_id?: string | null;
   created_at: string;
 }
 

@@ -6,8 +6,9 @@ import { useData } from "@/components/data-provider";
 import { autoIcon, EntityIcon, IconPicker, iconPatch } from "@/components/icons";
 import { Button, ColorPicker, EmptyState, ErrorBox, Field, IconButton, MoneyInput, PageHeader, Segmented, Sheet } from "@/components/ui";
 import { deleteCategory, saveBudget, saveCategory } from "@/lib/api";
+import { COST_GROUPS } from "@/lib/company";
 import { formatMoney } from "@/lib/money";
-import type { Category, CategoryKind } from "@/lib/types";
+import type { Category, CategoryKind, CostGroup } from "@/lib/types";
 
 export default function CategoriasPage() {
   const { categories, transactions, budgets } = useData();
@@ -63,11 +64,13 @@ export default function CategoriasPage() {
 }
 
 function CategoryForm({ category, kind, usage, onDone }: { category?: Category; kind: CategoryKind; usage: number; onDone: () => void }) {
-  const { reload, budgets, planningReady } = useData();
+  const { reload, budgets, planningReady, ledger } = useData();
   const [name, setName] = useState(category?.name ?? "");
   const currentLimit = category ? budgets.find((b) => b.category_id === category.id)?.amount ?? null : null;
   const [limit, setLimit] = useState<number | null>(currentLimit);
   const isExpense = (category?.kind ?? kind) === "expense";
+  const [group, setGroup] = useState<CostGroup>(category?.cost_group ?? "other");
+  const grouped = isExpense && ledger.company !== null;
   const [color, setColor] = useState(category?.color ?? "#2F6FB0");
   const [icon, setIcon] = useState<string | null>(category?.icon ?? null);
   const [error, setError] = useState<string | null>(null);
@@ -92,13 +95,26 @@ function CategoryForm({ category, kind, usage, onDone }: { category?: Category; 
         e.preventDefault();
         if (!name.trim()) return setError("Informe o nome.");
         run(async () => {
-          const id = await saveCategory({ name: name.trim(), kind: category?.kind ?? kind, color, ...iconPatch(category?.icon, icon) }, category?.id);
+          const id = await saveCategory({ name: name.trim(), kind: category?.kind ?? kind, color, ...(grouped ? { cost_group: group } : {}), ...iconPatch(category?.icon, icon) }, category?.id);
           if (isExpense && planningReady && (limit ?? null) !== currentLimit) await saveBudget(id, limit);
         });
       }}
       className="space-y-4"
     >
       <Field label="Nome">{(id) => <input id={id} className="field" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
+      {grouped ? (
+        <Field label="Grupo de custo" hint="Em qual bloco do Início esta categoria soma.">
+          {(id) => (
+            <select id={id} className="field" value={group} onChange={(e) => setGroup(e.target.value as CostGroup)}>
+              {COST_GROUPS.map((g) => (
+                <option key={g.value} value={g.value}>
+                  {g.label}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+      ) : null}
       <Field label="Cor">{() => <ColorPicker value={color} onChange={setColor} />}</Field>
       <Field label="Ícone">{() => <IconPicker value={icon} onChange={setIcon} color={color} suggested={autoIcon(name)} brands="last" />}</Field>
       {isExpense && planningReady ? (

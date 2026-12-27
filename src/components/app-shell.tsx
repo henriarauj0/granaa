@@ -1,6 +1,6 @@
 "use client";
 
-import { ChartNoAxesColumn, CreditCard, Home, ListOrdered, Plus, Target, Users } from "lucide-react";
+import { ChartNoAxesColumn, CreditCard, Home, IdCard, ListOrdered, Plus, Receipt, Target, Truck, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
@@ -19,6 +19,14 @@ const NAV = [
   { href: "/cartoes", label: "Cartões", icon: CreditCard },
   { href: "/investimentos", label: "Investir", icon: ChartNoAxesColumn },
   { href: "/metas", label: "Metas", icon: Target },
+];
+
+const COMPANY_NAV = [
+  { href: "/inicio", label: "Início", icon: Home },
+  { href: "/lancamentos", label: "Lançamentos", icon: ListOrdered },
+  { href: "/a-pagar", label: "A pagar", icon: Receipt },
+  { href: "/fornecedores", label: "Fornecedores", icon: Truck },
+  { href: "/equipe", label: "Equipe", icon: IdCard },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -107,11 +115,12 @@ function SharedBanner() {
 
 function BottomNav() {
   const pathname = usePathname();
+  const items = useData().ledger.company ? COMPANY_NAV : NAV;
   // nestas telas o botão de continuar ou salvar ocupa o pé, e a barra o cobriria
   if (pathname === "/metas/nova" || pathname === "/lancamentos/novo") return null;
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
-  const left = NAV.slice(0, 2);
-  const right = NAV.slice(2);
+  const left = items.slice(0, 2);
+  const right = items.slice(2);
   // cada item parte da largura do próprio rótulo e divide o que sobrar;
   // o teto em vw evita rótulos cortados com texto muito grande
   const item = ({ href, label, icon: Icon }: (typeof NAV)[number]) => (
@@ -119,7 +128,7 @@ function BottomNav() {
       key={href}
       href={href}
       aria-current={isActive(href) ? "page" : undefined}
-      className="flex min-w-0 flex-auto flex-col items-center gap-0.5 py-2 text-[min(0.6875rem,3vw)] font-medium text-ink-2 aria-[current=page]:text-brand"
+      className="flex min-w-11 flex-auto flex-col items-center gap-0.5 py-2 text-[min(0.6875rem,3vw)] font-medium text-ink-2 aria-[current=page]:text-brand"
     >
       <Icon className="size-5.5" strokeWidth={isActive(href) ? 2.3 : 1.6} />
       <span className="max-w-full truncate">{label}</span>

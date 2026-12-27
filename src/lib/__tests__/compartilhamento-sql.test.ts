@@ -34,7 +34,7 @@ describe("banco: compartilhamento de finanças", () => {
 
     // ver o convite mostra só o primeiro nome do dono
     const visto = (await as(U1, `select public.ver_convite($1) as v`, [codigo])).rows[0].v;
-    assert.deepEqual(visto, { dono: "João", proprio: false });
+    assert.deepEqual(visto, { dono: "João", proprio: false, empresa: false });
     await assert.rejects(as(U1, `select public.ver_convite('errado')`), /Convite inválido/);
     await assert.rejects(as(U2, `select public.aceitar_convite($1)`, [codigo]), /Este convite é seu/);
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { createRecurringFromTransaction, createTransaction, deleteInstallmentGroup, deleteTransaction, updateTransaction } from "@/lib/api";
@@ -9,6 +10,7 @@ import { normalizeDescription } from "@/lib/import/categorize";
 import { invoiceMonthFor, ORIGIN_LABEL, suggestCategoryId, transactionOrigin } from "@/lib/finance";
 import { formatMoney, splitInstallments } from "@/lib/money";
 import type { Transaction, TransactionKind } from "@/lib/types";
+import { ContactSelect } from "./company-forms";
 import { useData } from "./data-provider";
 import { toast } from "./toast";
 import { Button, ErrorBox, Field, MoneyInput, Segmented } from "./ui";
@@ -17,7 +19,8 @@ type FormKind = "expense" | "income" | "transfer";
 
 export function TransactionForm({ original }: { original?: Transaction }) {
   const router = useRouter();
-  const { accounts, cards, categories, transactions, reload, cardById, planningReady } = useData();
+  const { accounts, cards, categories, transactions, reload, cardById, planningReady, ledger, bills } = useData();
+  const company = ledger.company !== null;
   const activeAccounts = accounts.filter((a) => !a.archived || a.id === original?.account_id || a.id === original?.to_account_id);
   const activeCards = cards.filter((c) => !c.archived || c.id === original?.card_id);
 
@@ -40,9 +43,11 @@ export function TransactionForm({ original }: { original?: Transaction }) {
   const [toAccount, setToAccount] = useState<string>(original?.to_account_id ?? "");
   const [installments, setInstallments] = useState(1);
   const [notes, setNotes] = useState(original?.notes ?? "");
+  const [contactId, setContactId] = useState(original?.contact_id ?? "");
   const [repeat, setRepeat] = useState(false);
   // só em lançamentos novos de receita ou despesa à vista
-  const canRepeat = !original && planningReady && kind !== "transfer" && installments === 1;
+  // (com fornecedor ou funcionário, a repetição fica em A pagar, que guarda o vínculo)
+  const canRepeat = !original && planningReady && kind !== "transfer" && installments === 1 && !contactId;
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -59,6 +64,8 @@ export function TransactionForm({ original }: { original?: Transaction }) {
   const effectiveCategory = categoryTouched ? categoryId : suggestedCategory ?? "";
   const selectedCard = source.startsWith("c:") ? cardById.get(source.slice(2)) ?? null : null;
   const accountId = source.startsWith("a:") ? source.slice(2) : null;
+  // quem recebeu: despesas e estornos de cartão da empresa
+  const hasContact = company && !isCardPayment && (kind === "expense" || (kind === "income" && selectedCard !== null));
   // lançamento anterior ao acerto de saldo da conta fica só no histórico
   const checkedAccount = [accountId, kind === "transfer" ? toAccount : null]
     .map((id) => accounts.find((a) => a.id === id))
@@ -100,6 +107,7 @@ export function TransactionForm({ original }: { original?: Transaction }) {
       installments: kind === "expense" && selectedCard ? installments : 1,
       notes,
       invoiceMonth: isCardPayment ? original!.invoice_month : undefined,
+      contactId: company ? (hasContact && contactId ? contactId : null) : undefined,
     };
     setSaving(true);
     try {
@@ -120,7 +128,9 @@ export function TransactionForm({ original }: { original?: Transaction }) {
     if (!original) return;
     const msg = all
       ? `Excluir todas as ${original.installment_total} parcelas desta compra?`
-      : "Excluir este lançamento?";
+      : bills.some((b) => b.transaction_id === original.id)
+        ? "Excluir este lançamento? A conta que ele quitou volta a ficar em aberto."
+        : "Excluir este lançamento?";
     if (!window.confirm(msg)) return;
     setSaving(true);
     try {
@@ -179,7 +189,7 @@ export function TransactionForm({ original }: { original?: Transaction }) {
             id={id}
             className="field"
             maxLength={140}
-            placeholder={kind === "income" ? "Ex.: Salário" : kind === "transfer" ? "Ex.: Guardar na poupança" : "Ex.: Mercado"}
+            placeholder={company && kind !== "transfer" ? (kind === "income" ? "Ex.: Vendas do dia" : "Ex.: Material de limpeza") : kind === "income" ? "Ex.: Salário" : kind === "transfer" ? "Ex.: Guardar na poupança" : "Ex.: Mercado"}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
@@ -246,6 +256,10 @@ export function TransactionForm({ original }: { original?: Transaction }) {
             </select>
           )}
         </Field>
+      ) : null}
+
+      {hasContact ? (
+        <Field label="Fornecedor ou funcionário (opcional)">{(id) => <ContactSelect id={id} value={contactId} onChange={setContactId} />}</Field>
       ) : null}
 
       {kind === "transfer" ? (
@@ -354,6 +368,15 @@ export function TransactionForm({ original }: { original?: Transaction }) {
           </Field>
         </>
       )}
+
+      {company && !original && kind !== "transfer" ? (
+        <p className="text-sm text-muted">
+          Ainda não {kind === "income" ? "recebeu" : "pagou"}?{" "}
+          <Link href={kind === "income" ? "/a-pagar?tipo=receber&nova=1" : "/a-pagar?nova=1"} className="font-semibold text-brand">
+            Lance em {kind === "income" ? "A receber" : "A pagar"}
+          </Link>
+        </p>
+      ) : null}
 
       <ErrorBox>{error}</ErrorBox>
 

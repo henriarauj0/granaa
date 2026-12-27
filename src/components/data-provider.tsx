@@ -1,13 +1,17 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { listSharedWithMe, materializeRecurring, setLedgerOwner, type SharedLedger } from "@/lib/api";
+import { listCompanies, listSharedWithMe, materializeRecurring, setLedgerOwner, type SharedLedger } from "@/lib/api";
 import { restoreMoneyHidden, setMoneyHidden } from "@/lib/money";
 import { getSupabase } from "@/lib/supabase";
+import { setCompanyTheme } from "@/lib/theme";
 import type {
   Account,
+  Bill,
   Category,
   CategoryBudget,
+  Company,
+  Contact,
   CreditCard,
   Goal,
   Investment,
@@ -35,14 +39,22 @@ export interface AppData {
   budgets: CategoryBudget[];
   /** false quando a migração de recorrentes e limites ainda não foi rodada no banco */
   planningReady: boolean;
+  /** fornecedores e funcionários; vazio nas finanças pessoais */
+  contacts: Contact[];
+  /** contas a pagar e a receber; vazio nas finanças pessoais */
+  bills: Bill[];
 }
 
-/** De quem são as finanças abertas: as próprias ou as compartilhadas por alguém. */
+/** Finanças abertas: as próprias, as compartilhadas por alguém ou as de uma empresa. */
 export interface LedgerState {
   owner: string;
   /** nome de quem compartilhou; null nas próprias finanças */
   ownerName: string | null;
   isShared: boolean;
+  /** empresa aberta; null nas finanças pessoais */
+  company: Company | null;
+  /** empresas a que tenho acesso; null antes da migração do perfil de empresa */
+  companies: Company[] | null;
   /** finanças de outras pessoas que posso abrir */
   shared: SharedLedger[];
 }
@@ -62,6 +74,7 @@ interface DataState extends AppData {
   categoryById: Map<string, Category>;
   accountById: Map<string, Account>;
   cardById: Map<string, CreditCard>;
+  contactById: Map<string, Contact>;
 }
 
 const empty: AppData = {
@@ -78,29 +91,36 @@ const empty: AppData = {
   recurring: [],
   budgets: [],
   planningReady: true,
+  contacts: [],
+  bills: [],
 };
 
 const DataContext = createContext<DataState | null>(null);
 
 const num = (v: unknown) => (v == null ? 0 : Number(v));
 
-async function fetchAllTransactions(owner: string): Promise<Transaction[]> {
-  const supabase = getSupabase();
+/** Todas as linhas do dono, em páginas de 1000 (o teto de uma consulta), da mais nova para a mais antiga. */
+async function fetchAllRows<T>(table: "transactions" | "bills", owner: string, dateColumn: string): Promise<T[]> {
   const pageSize = 1000;
-  const all: Transaction[] = [];
+  const all: T[] = [];
   for (let from = 0; ; from += pageSize) {
-    const { data, error } = await supabase
-      .from("transactions")
+    const { data, error } = await getSupabase()
+      .from(table)
       .select("*")
       .eq("user_id", owner)
-      .order("date", { ascending: false })
+      .order(dateColumn, { ascending: false })
       .order("created_at", { ascending: false })
+      // desempate: sem ele, linhas iguais podem repetir ou faltar entre páginas
+      .order("id")
       .range(from, from + pageSize - 1);
     if (error) throw error;
-    all.push(...(data as Transaction[]).map((t) => ({ ...t, amount: num(t.amount) })));
-    if (!data || data.length < pageSize) break;
+    all.push(...(data as T[]));
+    if (!data || data.length < pageSize) return all;
   }
-  return all;
+}
+
+async function fetchAllTransactions(owner: string): Promise<Transaction[]> {
+  return (await fetchAllRows<Transaction>("transactions", owner, "date")).map((t) => ({ ...t, amount: num(t.amount) }));
 }
 
 /** Tabela inexistente: Postgres 42P01 ou PostgREST PGRST205 (fora do cache do esquema). */
@@ -148,14 +168,27 @@ async function fetchPlanning(owner: string): Promise<Pick<AppData, "recurring" |
   };
 }
 
+async function fetchCompanyData(owner: string): Promise<Pick<AppData, "contacts" | "bills">> {
+  const supabase = getSupabase();
+  const [contacts, bills] = await Promise.all([
+    supabase.from("contacts").select("*").eq("user_id", owner).order("name"),
+    fetchAllRows<Bill>("bills", owner, "due_date"),
+  ]);
+  if (contacts.error) throw contacts.error;
+  return {
+    contacts: (contacts.data as Contact[]).map((c) => ({ ...c, salary: num(c.salary), charges: num(c.charges), benefits: num(c.benefits) })),
+    bills: bills.map((b) => ({ ...b, amount: num(b.amount) })),
+  };
+}
+
 /**
  * Carrega as finanças de `owner`. Com o compartilhamento, a regra do banco devolve
  * também as finanças de quem compartilhou comigo; por isso toda consulta filtra
  * pelo dono, para nunca misturar as duas.
  */
-async function fetchAll(userId: string, owner: string): Promise<AppData> {
+async function fetchAll(userId: string, owner: string, isCompany: boolean): Promise<AppData> {
   const supabase = getSupabase();
-  const [profile, photo, accounts, cards, categories, goals, firstTransactions, invest, planning] = await Promise.all([
+  const [profile, photo, accounts, cards, categories, goals, firstTransactions, invest, planning, company] = await Promise.all([
     supabase.from("profiles").select("id, full_name").eq("id", userId).maybeSingle(),
     // consulta à parte: sem a migração da foto, só ela falha e o app abre normalmente
     supabase.from("profiles").select("avatar").eq("id", userId).maybeSingle(),
@@ -166,6 +199,7 @@ async function fetchAll(userId: string, owner: string): Promise<AppData> {
     fetchAllTransactions(owner),
     fetchInvestments(owner),
     fetchPlanning(owner),
+    isCompany ? fetchCompanyData(owner) : { contacts: [], bills: [] },
   ]);
   for (const r of [profile, accounts, cards, categories, goals]) if (r.error) throw r.error;
   const cardList = (cards.data as CreditCard[]).map((c) => ({ ...c, limit_amount: num(c.limit_amount) }));
@@ -197,6 +231,7 @@ async function fetchAll(userId: string, owner: string): Promise<AppData> {
     transactions,
     ...invest,
     ...planning,
+    ...company,
     recurring,
   };
 }
@@ -215,7 +250,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
   const [data, setData] = useState<AppData>(empty);
-  const [ledger, setLedger] = useState<LedgerState>({ owner: userId ?? "", ownerName: null, isShared: false, shared: [] });
+  const [ledger, setLedger] = useState<LedgerState>({ owner: userId ?? "", ownerName: null, isShared: false, company: null, companies: null, shared: [] });
   const [loading, setLoading] = useState(true);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -226,15 +261,18 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const reload = useCallback(async () => {
     if (!userId) return;
     try {
-      const shared = await listSharedWithMe(userId).catch(() => [] as SharedLedger[]);
+      const companies = await listCompanies();
+      const shared = await listSharedWithMe(userId, new Set(companies?.map((c) => c.id))).catch(() => [] as SharedLedger[]);
       const wanted = wantedOwner.current ?? readStoredOwner(userId);
       const sharedOne = shared.find((l) => l.owner_id === wanted);
       // só abre finanças alheias se o acesso ainda existe
-      const owner = sharedOne ? sharedOne.owner_id : userId;
-      setLedgerOwner(sharedOne ? owner : null);
-      const next = await fetchAll(userId, owner);
+      const company = companies?.find((c) => c.id === wanted) ?? null;
+      const owner = company?.id ?? sharedOne?.owner_id ?? userId;
+      setLedgerOwner(owner === userId ? null : owner);
+      const next = await fetchAll(userId, owner, !!company);
       setData(next);
-      setLedger({ owner, ownerName: sharedOne?.name ?? null, isShared: !!sharedOne, shared });
+      setCompanyTheme(!!company);
+      setLedger({ owner, ownerName: sharedOne?.name ?? null, isShared: !!sharedOne, company, companies, shared });
       setReady(true);
       setError(null);
     } catch (e) {
@@ -250,6 +288,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setLoading(true);
     reload();
   }, [userId, reload]);
+
+  // ao sair do app (logout, convite), as telas de fora voltam ao visual padrão
+  useEffect(() => () => setCompanyTheme(false), []);
 
   const switchLedger = useCallback(
     (ownerId: string) => {
@@ -286,6 +327,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       categoryById: new Map(data.categories.map((c) => [c.id, c])),
       accountById: new Map(data.accounts.map((a) => [a.id, a])),
       cardById: new Map(data.cards.map((c) => [c.id, c])),
+      contactById: new Map(data.contacts.map((c) => [c.id, c])),
     }),
     [data, ready, ledger, switchLedger, loading, error, reload, valuesHidden, toggleValues],
   );

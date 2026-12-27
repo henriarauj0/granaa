@@ -86,7 +86,7 @@ export default function ApplePayPage() {
     }
   }
 
-  if (ledger.isShared) {
+  if (ledger.isShared || ledger.company) {
     return (
       <>
         <PageHeader title="Apple Pay" back="/mais" />
@@ -94,7 +94,7 @@ export default function ApplePayPage() {
           <EmptyState
             icon={<Smartphone className="size-6" />}
             title="O atalho é pessoal"
-            text={`Ele registra compras só nas suas finanças. Para configurar, volte às suas finanças pelo aviso no topo; as finanças de ${ledger.ownerName} continuam com o atalho de quem as compartilhou.`}
+            text={ledger.company ? "Ele registra compras só nas suas finanças pessoais. Para configurar, volte ao perfil pessoal pelo nome no topo do Início." : `Ele registra compras só nas suas finanças. Para configurar, volte às suas finanças pelo aviso no topo; as finanças de ${ledger.ownerName} continuam com o atalho de quem as compartilhou.`}
           />
         </div>
       </>

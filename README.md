@@ -49,6 +49,16 @@ O arquivo é lido no próprio aparelho. Só os lançamentos que você confirmar 
 
 **Apple Pay no iPhone.** Em **Mais → Apple Pay**, cada pessoa gera uma chave pessoal e segue o passo a passo para criar uma automação no app Atalhos (iOS 17 ou mais novo). A cada pagamento por aproximação, a compra entra sozinha como despesa: no cartão de crédito com o mesmo nome do cartão da Carteira, numa conta com o mesmo nome ou na conta padrão escolhida. A categoria repete a da última compra no mesmo estabelecimento. A chave só permite registrar despesas na conta do próprio dono, fica guardada no banco apenas como hash e pode ser trocada ou desligada a qualquer momento. Não é preciso publicar o app na App Store.
 
+**Perfil Empresa.** Toque no seu nome, no topo do início, para criar uma empresa e alternar entre ela e as finanças pessoais. A empresa tem contas, cartões, categorias e lançamentos próprios, num visual preto. O início dela divide o que saiu em fornecedores, funcionários, impostos, sócios e outros custos, separa crédito (cartão) de débito (débito, Pix e boleto) e mostra os vencimentos.
+
+- **A pagar e a receber:** cada conta tem vencimento e situação (a vencer, vencida ou paga). Marcar como paga cria o lançamento; excluir esse lançamento reabre a conta.
+- **Fornecedores:** quanto foi gasto com cada um em 12 meses, o que está em aberto e o histórico.
+- **Equipe:** salário, encargos e benefícios informados por você. Um botão gera as contas a pagar da folha do mês, sem repetir as que já existem. O app não calcula folha, INSS nem FGTS.
+- **Pró-labore:** um registro cria a saída na empresa e a entrada nas suas finanças pessoais.
+- **Donos:** quem criou a empresa convida outros donos por link. Todos veem tudo da empresa, inclusive os salários, e ninguém vê as finanças pessoais do outro.
+
+O perfil Empresa depende da migração `20261228000000_perfil_empresa.sql`. O atalho do Apple Pay lança só nas finanças pessoais.
+
 **Exportação para planilha.** Na tela de lançamentos, o botão **Exportar planilha** gera um arquivo .xlsx com o que está na tela (mês e filtros aplicados) ou com todo o histórico. A planilha tem duas abas: a lista de lançamentos, com data, descrição, tipo, categoria, conta ou cartão, parcela, valor e observações, e um resumo com receitas, despesas, resultado e gastos por categoria. O arquivo é gerado no próprio aparelho e abre no Excel, no Google Planilhas e no Numbers.
 
 **Aparência.** O tema padrão é o escuro, em verde profundo com superfícies de vidro. Em **Mais → Aparência**, escolha também o claro ou o automático, que segue a configuração do aparelho. A escolha fica salva no aparelho.
@@ -148,7 +158,8 @@ npm run typecheck && npm run lint && npm run build
 - Arquivos .xlsx ainda não são aceitos na importação (a exportação usa .xlsx). Salve o extrato como .xls ou CSV, ou exporte em OFX.
 - Os formatos de CSV variam muito entre bancos. Quando as colunas não são reconhecidas, a tela de importação permite indicá-las manualmente.
 - O app precisa de internet para funcionar.
-- Cada conta é individual: não há, por enquanto, finanças compartilhadas entre duas pessoas.
+- Quem recebe acesso às finanças de alguém ou a uma empresa vê e edita tudo: não há níveis de permissão.
+- O perfil Empresa não emite nota fiscal nem boleto.
 
 ## Licença
 

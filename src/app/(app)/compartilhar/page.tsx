@@ -1,13 +1,12 @@
 "use client";
 
-import { Check, Copy, DatabaseZap, Link2, Share2, UserMinus, Users } from "lucide-react";
+import { DatabaseZap, Users } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { useData } from "@/components/data-provider";
+import { InviteLink, MemberList } from "@/components/access";
 import { Button, EmptyState, ErrorBox, PageHeader } from "@/components/ui";
-import { cancelInvites, createInvite, leaveLedger, listMembers, removeMember, type LedgerMember } from "@/lib/api";
-import { fullDate } from "@/lib/dates";
-import { inviteLink } from "@/lib/invite";
+import { leaveLedger, listMembers, removeMember, type LedgerMember } from "@/lib/api";
 
 export default function CompartilharPage() {
   const { session } = useAuth();
@@ -15,8 +14,6 @@ export default function CompartilharPage() {
   const myId = session?.user.id ?? "";
   const [members, setMembers] = useState<LedgerMember[] | null>(null);
   const [ready, setReady] = useState(true);
-  const [link, setLink] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -79,104 +76,24 @@ export default function CompartilharPage() {
             </p>
           </div>
 
-          {link ? (
-            <div className="space-y-2 rounded-2xl border border-brand p-4">
-              <p className="text-sm font-semibold">Link do convite (aparece só agora)</p>
-              <div className="flex items-center gap-2 rounded-2xl bg-surface-2 p-2 pl-3">
-                <code className="min-w-0 flex-1 break-all text-xs">{link}</code>
-                <button
-                  type="button"
-                  aria-label="Copiar"
-                  title="Copiar"
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(link);
-                      setCopied(true);
-                      setTimeout(() => setCopied(false), 2000);
-                    } catch {
-                      // sem permissão: o texto continua visível para copiar à mão
-                    }
-                  }}
-                  className="inline-flex size-11 shrink-0 items-center justify-center glass-round rounded-full text-ink-2"
-                >
-                  {copied ? <Check className="size-4 text-income" /> : <Copy className="size-4" />}
-                </button>
-              </div>
-              {typeof navigator !== "undefined" && "share" in navigator ? (
-                <Button
-                  variant="secondary"
-                  className="w-full"
-                  onClick={() => navigator.share({ title: "Granaa", text: "Convite para acessar minhas finanças no Granaa", url: link }).catch(() => undefined)}
-                >
-                  <Share2 className="size-4" /> Enviar pelo WhatsApp ou outro app
-                </Button>
-              ) : null}
-            </div>
-          ) : null}
-
-          <ErrorBox>{error}</ErrorBox>
-
-          <div className="grid gap-2">
-            <Button
-              loading={busy}
-              onClick={() =>
-                run(async () => {
-                  const code = await createInvite();
-                  setLink(inviteLink(window.location.origin, code));
-                })
-              }
-            >
-              <Link2 className="size-4" /> {link ? "Gerar outro link" : "Gerar link de convite"}
-            </Button>
-            {link ? (
-              <Button
-                variant="ghost"
-                disabled={busy}
-                onClick={() =>
-                  run(async () => {
-                    await cancelInvites(myId);
-                    setLink(null);
-                  })
-                }
-              >
-                Cancelar convites não usados
-              </Button>
-            ) : null}
-          </div>
+          <InviteLink shareText="Convite para acessar minhas finanças no Granaa" />
         </section>
 
         <section className="card p-5">
           <h2 className="mb-3 font-semibold">Quem acessa suas finanças</h2>
-          {members === null ? (
-            <p className="text-sm text-muted">Carregando…</p>
-          ) : members.length === 0 ? (
-            <p className="text-sm text-muted">Ninguém por enquanto.</p>
-          ) : (
-            <ul className="divide-y divide-line">
-              {members.map((m) => (
-                <li key={m.member_id} className="flex items-center gap-3 py-3">
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium">{m.member_email || "Sem e-mail"}</span>
-                    <span className="text-xs text-muted">Desde {fullDate(m.created_at.slice(0, 10))}</span>
-                  </span>
-                  <Button
-                    variant="danger"
-                    className="min-h-11 px-3 text-sm"
-                    disabled={busy}
-                    onClick={() => {
-                      if (window.confirm(`Tirar o acesso de ${m.member_email}? A pessoa deixa de ver suas finanças na hora.`))
-                        run(async () => {
-                          await removeMember(myId, m.member_id);
-                          await load();
-                        });
-                    }}
-                  >
-                    <UserMinus className="size-4" /> Tirar
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
+          <MemberList
+            members={members}
+            busy={busy}
+            canRemove={() => true}
+            onRemove={(m) => {
+              if (window.confirm(`Tirar o acesso de ${m.member_email}? A pessoa deixa de ver suas finanças na hora.`))
+                run(async () => {
+                  await removeMember(myId, m.member_id);
+                  await load();
+                });
+            }}
+          />
+          <ErrorBox>{error}</ErrorBox>
         </section>
 
         <section className="card p-5">

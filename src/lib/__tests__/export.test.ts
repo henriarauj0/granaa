@@ -173,5 +173,7 @@ describe("ícones sugeridos pelo nome", () => {
     expect(suggestIcon("Viagem a Lisboa")).toBe("aviao");
     expect(suggestIcon("Reserva de emergência")).toBe("cofrinho");
     expect(suggestIcon("Padaria do bairro")).toBeNull();
+    expect(suggestIcon("Impostos"), "não confundir com posto").toBe("imposto");
+    expect(suggestIcon("Posto Ipiranga")).toBe("combustivel");
   });
 });

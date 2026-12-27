@@ -106,6 +106,35 @@
   color: var(--ink);
 }
 
+/* Perfil de empresa: preto, grafite e prata. Vem sempre junto com data-theme="dark"
+   e troca só o que era verde; gráficos e avisos continuam os do tema escuro. */
+:root[data-space="company"],
+:root[data-space="company"] .scope-dark {
+  --bg: #000000;
+  --bg-peak: #101214;
+  --surface: #0e0f11;
+  --glass: rgb(255 255 255 / 0.05);
+  --glass-hi: rgb(255 255 255 / 0.085);
+  --glass-edge: rgb(255 255 255 / 0.16);
+  --glass-float: rgb(14 15 17 / 0.8);
+  --surface-2: rgb(255 255 255 / 0.08);
+  --raised: #f3f4f5;
+  --on-raised: #0a0b0c;
+  --ink: #f7f8f8;
+  --ink-2: #cfd3d6;
+  --muted: #a6acb1;
+  --line: rgb(255 255 255 / 0.13);
+  --brand: #d9dee2;
+  --brand-strong: #ffffff;
+  --brand-soft: rgb(217 222 226 / 0.13);
+  --fill-hi: #f6f7f8;
+  --fill: #bfc6cc;
+  --on-fill: #0a0b0c;
+  --bar-from: #f3f5f6;
+  --bar-to: #858d95;
+  --series-other: #858d93;
+}
+
 /* Quem pediu menos transparência no aparelho vê blocos opacos. */
 @media (prefers-reduced-transparency: reduce) {
   :root {
@@ -118,6 +147,12 @@
     --glass: #0f261b;
     --glass-hi: #0f261b;
     --glass-float: #0a1c14;
+  }
+  :root[data-space="company"],
+  :root[data-space="company"] .scope-dark {
+    --glass: #17191b;
+    --glass-hi: #17191b;
+    --glass-float: #0e0f11;
   }
 }
 
@@ -243,6 +278,20 @@ body::before {
       radial-gradient(120% 90% at 85% 100%, #0e6345 0%, transparent 62%),
       linear-gradient(180deg, #051710 0%, #08301f 52%, #0b4a33 100%);
     box-shadow: inset 0 -1px 0 rgb(214 255 234 / 0.2), 0 18px 40px rgb(2 20 13 / 0.3);
+  }
+
+  /* Empresa: o topo é grafite com reflexo prateado, e o botão não projeta verde. */
+  :root[data-space="company"] .hero {
+    background:
+      radial-gradient(110% 80% at 88% 100%, #2d3135 0%, transparent 64%),
+      linear-gradient(180deg, #000000 0%, #0f1113 52%, #1b1e21 100%);
+    box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.22), 0 18px 40px rgb(0 0 0 / 0.5);
+  }
+  :root[data-space="company"] .logo-mark {
+    filter: grayscale(1);
+  }
+  :root[data-space="company"] .fill {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 6px 18px rgb(0 0 0 / 0.4);
   }
 
   .field {

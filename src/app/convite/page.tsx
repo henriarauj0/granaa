@@ -14,7 +14,7 @@ import { inviteCodeFromHash, readPendingInvite, setPendingInvite } from "@/lib/i
 // para funcionar também para quem ainda não entrou: o código fica guardado neste
 // aparelho e o app volta para cá depois do login.
 
-type View = { state: "carregando" } | { state: "sem-codigo" } | { state: "entrar" } | { state: "pronto"; dono: string } | { state: "erro"; msg: string };
+type View = { state: "carregando" } | { state: "sem-codigo" } | { state: "entrar" } | { state: "pronto"; dono: string; empresa: boolean } | { state: "erro"; msg: string };
 
 export default function ConvitePage() {
   const { session, loading } = useAuth();
@@ -50,8 +50,8 @@ export default function ConvitePage() {
       .then((v) => {
         if (v.proprio) {
           setPendingInvite(null);
-          setView({ state: "erro", msg: "Este convite é seu. Mande o link para a pessoa que vai acessar suas finanças." });
-        } else setView({ state: "pronto", dono: v.dono });
+          setView({ state: "erro", msg: "Este convite é seu. Mande o link para a pessoa que vai ter acesso." });
+        } else setView({ state: "pronto", dono: v.dono, empresa: v.empresa === true });
       })
       .catch((e) => {
         setPendingInvite(null);
@@ -96,7 +96,7 @@ export default function ConvitePage() {
           <p className="text-ink-2">Este link de convite está incompleto. Peça um novo para quem convidou você.</p>
         ) : view.state === "entrar" ? (
           <div className="space-y-4">
-            <p className="text-ink-2">Alguém quer compartilhar as finanças com você no Granaa. Entre ou crie sua conta para ver o convite.</p>
+            <p className="text-ink-2">Alguém convidou você para acompanhar finanças no Granaa. Entre ou crie sua conta para ver o convite.</p>
             <Link href="/entrar" className={buttonClass("primary", "w-full")}>
               Entrar
             </Link>
@@ -118,11 +118,20 @@ export default function ConvitePage() {
                 <Users className="size-5" />
               </span>
               <div className="space-y-2 text-sm text-ink-2">
-                <p className="text-base font-semibold text-ink">{view.dono} quer compartilhar as finanças com você.</p>
+                <p className="text-base font-semibold text-ink">
+                  {view.empresa ? `Convite para ser um dos donos de ${view.dono} no Granaa.` : `${view.dono} quer compartilhar as finanças com você.`}
+                </p>
+                {view.empresa ? (
+                  <p>
+                    Ao aceitar, você vê e altera tudo da empresa, e os outros donos veem o e-mail da sua conta. Suas finanças pessoais
+                    continuam separadas e só suas. Você troca entre os perfis pelo nome, no topo do Início, e pode sair quando quiser.
+                  </p>
+                ) : (
                 <p>
                   Ao aceitar, você vê e edita as contas, cartões e lançamentos de {view.dono}, e {view.dono} vê o e-mail da sua
                   conta. Suas próprias finanças continuam separadas. Você troca entre as duas no início e pode sair quando quiser.
                 </p>
+                )}
               </div>
             </div>
             <ErrorBox>{error}</ErrorBox>

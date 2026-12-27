@@ -11,7 +11,7 @@ export function LogoMark({ className = "size-10", dropping = false }: { classNam
   const id = useId();
   const url = (name: string) => `url(#${id}${name})`;
   return (
-    <svg viewBox="0 0 64 64" className={className} aria-hidden>
+    <svg viewBox="0 0 64 64" className={`logo-mark ${className}`} aria-hidden>
       <defs>
         <linearGradient id={`${id}fundo`} x1="0" y1="0" x2=".7" y2="1">
           <stop offset="0" stopColor="#17674a" />

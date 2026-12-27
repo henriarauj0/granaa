@@ -67,8 +67,8 @@ export interface UpcomingDue {
   date: string;
   label: string;
   amount: number;
-  kind: "recurring" | "invoice";
-  /** já passou do vencimento sem pagamento (só faturas) */
+  kind: "recurring" | "invoice" | "bill";
+  /** já passou do vencimento sem pagamento */
   overdue: boolean;
   href: string;
 }
