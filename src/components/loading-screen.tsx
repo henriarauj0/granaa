@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { LOADING_MEMES } from "@/lib/loading-memes";
+import { LogoMark } from "./logo";
 
 // Tela de abertura: moedas caindo na pilha do logo, uma frase-meme sobre
 // finanças que troca a cada 3,2 s e uma barra de carregamento.
@@ -41,7 +42,8 @@ export function LoadingScreen() {
     <main className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-10 bg-bg px-8 text-center" role="status" aria-busy="true">
       <span className="sr-only">Carregando o Granaa…</span>
 
-      <CoinStack />
+      {/* as moedas do logo caem uma depois da outra */}
+      <LogoMark className="size-24 drop-shadow-lg" dropping />
 
       <div className="flex min-h-40 max-w-xs flex-col items-center justify-start" aria-hidden>
         {meme ? (
@@ -56,28 +58,6 @@ export function LoadingScreen() {
         <div className="loading-bar h-full w-2/5 rounded-full bg-brand" />
       </div>
     </main>
-  );
-}
-
-/** Pilha de moedas do logo, com as três moedas caindo uma depois da outra. */
-function CoinStack() {
-  const coin = (y: number, delay: string) => (
-    <g className="coin-drop" style={{ animationDelay: delay }}>
-      <ellipse cx="32" cy={y} rx="16" ry="6" fill="#C6EF5E" />
-      <rect x="16" y={y - 6} width="32" height="6" fill="#C6EF5E" />
-      <ellipse cx="32" cy={y - 6} rx="16" ry="6" fill="#E3F8A8" />
-    </g>
-  );
-  return (
-    <svg viewBox="0 0 64 64" className="size-24 drop-shadow-lg" aria-hidden>
-      <rect width="64" height="64" rx="18" fill="#0B6B45" />
-      {coin(46, "0s")}
-      {coin(38, "0.22s")}
-      {coin(30, "0.44s")}
-      <g className="coin-drop" style={{ animationDelay: "0.44s" }}>
-        <path d="M26 24h12" stroke="#0B6B45" strokeWidth="2.5" strokeLinecap="round" />
-      </g>
-    </svg>
   );
 }
 

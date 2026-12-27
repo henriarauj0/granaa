@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="fundo" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#17674a"/><stop offset=".55" stop-color="#0a3323"/><stop offset="1" stop-color="#03110b"/></linearGradient>
+    <radialGradient id="brilho" cx="50%" cy="62%" r="52%"><stop offset="0" stop-color="#35c98d" stop-opacity=".5"/><stop offset="1" stop-color="#35c98d" stop-opacity="0"/></radialGradient>
+    <linearGradient id="lado" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1f8f62"/><stop offset=".3" stop-color="#7fe8b8"/><stop offset=".62" stop-color="#34b57f"/><stop offset="1" stop-color="#0f5c3f"/></linearGradient>
+    <linearGradient id="topo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4fff9"/><stop offset="1" stop-color="#7be3b3"/></linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="18" fill="url(#fundo)"/>
+  <rect width="64" height="64" rx="18" fill="url(#brilho)"/>
+  <rect x=".5" y=".5" width="63" height="63" rx="17.5" fill="none" stroke="#fff" stroke-opacity=".16"/>
+  <g transform="translate(0 -2.0) scale(1)">
+    <path d="M14 41v7a18 6.4 0 0 0 36 0v-7z" fill="url(#lado)"/><path d="M14 41v7a18 6.4 0 0 0 36 0v-7" fill="none" stroke="#04150e" stroke-opacity=".35" stroke-width=".7"/><ellipse cx="32" cy="41" rx="18" ry="6.4" fill="url(#topo)"/><ellipse cx="32" cy="41" rx="17.6" ry="6" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".7"/>
+    <path d="M14 31.5v7a18 6.4 0 0 0 36 0v-7z" fill="url(#lado)"/><path d="M14 31.5v7a18 6.4 0 0 0 36 0v-7" fill="none" stroke="#04150e" stroke-opacity=".35" stroke-width=".7"/><ellipse cx="32" cy="31.5" rx="18" ry="6.4" fill="url(#topo)"/><ellipse cx="32" cy="31.5" rx="17.6" ry="6" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".7"/>
+    <path d="M14 22v7a18 6.4 0 0 0 36 0v-7z" fill="url(#lado)"/><path d="M14 22v7a18 6.4 0 0 0 36 0v-7" fill="none" stroke="#04150e" stroke-opacity=".35" stroke-width=".7"/><ellipse cx="32" cy="22" rx="18" ry="6.4" fill="url(#topo)"/><ellipse cx="32" cy="22" rx="17.6" ry="6" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".7"/>
+    <path d="M25.5 22h13" stroke="#0a3323" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+</svg>

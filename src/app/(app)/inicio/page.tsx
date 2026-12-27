@@ -6,7 +6,9 @@ import { useMemo, useState, type ReactNode } from "react";
 import { CardInvoiceBlock } from "@/components/card-invoice";
 import { AreaSpark, BalanceBars, Gauge } from "@/components/charts";
 import { useData } from "@/components/data-provider";
-import { IconStack } from "@/components/icons";
+import { BrandLogo, IconStack, payeeIcon } from "@/components/icons";
+import { Avatar } from "@/components/avatar";
+import { brandFor } from "@/lib/brands";
 import { ComparisonLine, PeriodNav } from "@/components/period";
 import { TransactionRow } from "@/components/transaction-row";
 import { Collapsible, EmptyState, EyeButton, Pills, ProgressBar, ROUND, Sheet } from "@/components/ui";
@@ -76,9 +78,9 @@ export default function InicioPage() {
       {/* Topo verde. Escuro nos dois temas, por isso .scope-dark */}
       <div className={`hero scope-dark -mx-4 rounded-b-[36px] px-4 pb-6 sm:-mx-6 sm:px-6 ${ledger.isShared ? "rounded-t-[36px] pt-5" : "-mt-6 pt-6"}`}>
         <header className="flex items-center gap-3">
-          <span className="glass-round flex size-12 shrink-0 items-center justify-center rounded-full text-lg font-medium" aria-hidden>
-            {(name.replace("Finanças de ", "").charAt(0) || "G").toUpperCase()}
-          </span>
+          <Link href="/mais#perfil" aria-label="Seu perfil" title="Seu perfil" className="rounded-full">
+            <Avatar photo={ledger.isShared ? null : profile?.avatar} name={ledger.ownerName ?? name} />
+          </Link>
           <div className="min-w-0 flex-1">
             <p className="text-sm text-ink-2">Boas-vindas</p>
             {ledger.shared.length > 0 ? (
@@ -179,7 +181,7 @@ export default function InicioPage() {
               <IconStack
                 items={fixed.map((r) => {
                   const c = categories.find((x) => x.id === r.category_id);
-                  return { key: r.id, icon: c?.icon, name: r.description, color: c?.color ?? "var(--muted)", fallback: Repeat };
+                  return { key: r.id, icon: payeeIcon(r.description, c?.icon), name: r.description, color: c?.color ?? "var(--muted)", fallback: Repeat };
                 })}
               />
             ) : (
@@ -390,11 +392,16 @@ function InsightRow({ insight: i }: { insight: Insight }) {
 }
 
 function DueRow({ d }: { d: UpcomingDue }) {
+  const brand = brandFor(d.label);
   return (
     <Link href={d.href} className="flex items-center gap-3 p-4">
-      <span className={`flex size-10 shrink-0 items-center justify-center rounded-full ${d.overdue ? "bg-danger-soft text-expense" : "bg-brand-soft text-brand"}`}>
-        {d.kind === "invoice" ? <CreditCard className="size-5" /> : <Repeat className="size-5" />}
-      </span>
+      {brand ? (
+        <BrandLogo brand={brand} />
+      ) : (
+        <span className={`flex size-10 shrink-0 items-center justify-center rounded-full ${d.overdue ? "bg-danger-soft text-expense" : "bg-brand-soft text-brand"}`}>
+          {d.kind === "invoice" ? <CreditCard className="size-5" /> : <Repeat className="size-5" />}
+        </span>
+      )}
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">{d.label}</span>
         <span className={`text-xs ${d.overdue ? "font-semibold text-expense" : "text-muted"}`}>

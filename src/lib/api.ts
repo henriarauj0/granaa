@@ -312,6 +312,11 @@ export async function updateProfileName(userId: string, fullName: string) {
   check(await getSupabase().from("profiles").update({ full_name: fullName.trim() }).eq("id", userId));
 }
 
+/** Grava a foto de perfil já reduzida, ou remove a atual com null. */
+export async function updateProfilePhoto(userId: string, photo: string | null) {
+  check(await getSupabase().from("profiles").update({ avatar: photo }).eq("id", userId));
+}
+
 // ---------------------------------------------------------------------------
 // Lançamentos recorrentes
 // ---------------------------------------------------------------------------

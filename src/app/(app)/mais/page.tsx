@@ -3,12 +3,15 @@
 import { ChevronRight, Landmark, LogOut, Repeat, Smartphone, Tags, Upload, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
+import { Avatar } from "@/components/avatar";
 import { useData } from "@/components/data-provider";
 import { ThemePicker } from "@/components/theme-picker";
+import { toast } from "@/components/toast";
 import { Button, ErrorBox, Field, PageHeader } from "@/components/ui";
-import { updateProfileName } from "@/lib/api";
+import { updateProfileName, updateProfilePhoto } from "@/lib/api";
+import { preparePhoto } from "@/lib/photo";
 import { getSupabase } from "@/lib/supabase";
 
 const LINKS = [
@@ -22,12 +25,15 @@ const LINKS = [
 
 export default function MaisPage() {
   const { session } = useAuth();
-  const { profile, reload } = useData();
+  const { profile, photoReady, reload } = useData();
   const router = useRouter();
   const [name, setName] = useState(profile?.full_name ?? "");
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
 
   async function saveName(e: React.FormEvent) {
     e.preventDefault();
@@ -42,6 +48,22 @@ export default function MaisPage() {
       setError(err instanceof Error ? err.message : "Erro.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  /** Troca a foto pelo arquivo escolhido ou, sem arquivo, remove a atual. */
+  async function changePhoto(file: File | null) {
+    if (!session) return;
+    setPhotoBusy(true);
+    setPhotoError(null);
+    try {
+      await updateProfilePhoto(session.user.id, file ? await preparePhoto(file) : null);
+      await reload();
+      toast(file ? "Foto atualizada" : "Foto removida");
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : "Não foi possível salvar a foto.");
+    } finally {
+      setPhotoBusy(false);
     }
   }
 
@@ -74,10 +96,42 @@ export default function MaisPage() {
         <ThemePicker />
       </section>
 
-      <section className="card mt-6 p-5">
+      <section id="perfil" className="card mt-6 scroll-mt-6 p-5">
         <h2 className="mb-1 font-medium">Seu perfil</h2>
         <p className="mb-4 text-sm text-muted">{session?.user.email}</p>
-        <form onSubmit={saveName} className="space-y-3">
+        <div className="mb-5 flex items-center gap-4">
+          <Avatar photo={profile?.avatar} name={profile?.full_name ?? ""} className="size-20 text-3xl" />
+          {photoReady ? (
+            <div className="flex min-w-0 flex-1 flex-wrap gap-2">
+              <input
+                ref={fileInput}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                aria-label="Escolher foto de perfil"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = ""; // permite escolher o mesmo arquivo de novo
+                  if (file) void changePhoto(file);
+                }}
+              />
+              <Button type="button" variant="secondary" loading={photoBusy} onClick={() => fileInput.current?.click()}>
+                {profile?.avatar ? "Trocar foto" : "Adicionar foto"}
+              </Button>
+              {profile?.avatar ? (
+                <Button type="button" variant="ghost" disabled={photoBusy} onClick={() => changePhoto(null)}>
+                  Remover
+                </Button>
+              ) : null}
+            </div>
+          ) : (
+            <p className="min-w-0 flex-1 text-sm text-muted">
+              Para usar uma foto, rode no SQL Editor do Supabase o arquivo <span className="break-all">supabase/migrations/20261227000000_foto_perfil.sql</span>.
+            </p>
+          )}
+        </div>
+        <ErrorBox>{photoError}</ErrorBox>
+        <form onSubmit={saveName} className="mt-3 space-y-3">
           <Field label="Nome">{(id) => <input id={id} className="field" value={name} onChange={(e) => setName(e.target.value)} />}</Field>
           {msg ? <p className="text-sm text-income">{msg}</p> : null}
           <ErrorBox>{error}</ErrorBox>

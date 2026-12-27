@@ -5,6 +5,8 @@ export type TransactionKind = "income" | "expense" | "card_payment" | "transfer"
 export interface Profile {
   id: string;
   full_name: string;
+  /** foto de perfil embutida (data:image/...), ou null */
+  avatar?: string | null;
 }
 
 export interface Account {

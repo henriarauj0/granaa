@@ -53,7 +53,9 @@ O arquivo é lido no próprio aparelho. Só os lançamentos que você confirmar 
 
 **Aparência.** O tema padrão é o escuro, em verde profundo com superfícies de vidro. Em **Mais → Aparência**, escolha também o claro ou o automático, que segue a configuração do aparelho. A escolha fica salva no aparelho.
 
-**Ícones.** Categorias, contas, cartões e metas podem ter um ícone escolhido numa galeria (casa, mercado, avião, remédio, cofrinho e outros). Sem escolha, o app sugere um ícone pelo nome. O ícone aparece no círculo de cada lançamento, no lugar da inicial da categoria.
+**Ícones e logotipos.** Quando o nome de uma conta, de um cartão, de uma assinatura ou de um lançamento cita uma marca conhecida (bancos, Netflix, Amazon, iFood, Uber e outras), o app mostra o logotipo dela. Nos demais casos, sugere um ícone pelo nome. Categorias, contas e cartões também podem ter um ícone ou logotipo escolhido numa galeria com busca; metas, um ícone. Os logotipos pertencem às respectivas empresas e servem só para identificá-las (veja [docs/marcas.md](docs/marcas.md)).
+
+**Foto de perfil.** Em **Mais → Seu perfil**, você pode pôr uma foto, que aparece no início. O app corta e reduz a imagem no próprio aparelho e descarta os metadados, como o local onde a foto foi tirada. Só você e as pessoas com quem compartilha suas finanças têm acesso a ela.
 
 **Gráficos.** Os gastos por categoria aparecem num gráfico de rosca nas telas de gastos e de lançamentos. Tocar numa fatia abre a categoria ou filtra a lista de lançamentos.
 

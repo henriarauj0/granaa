@@ -4,7 +4,7 @@ import { useState } from "react";
 import { saveCard } from "@/lib/api";
 import type { CreditCard } from "@/lib/types";
 import { useData } from "./data-provider";
-import { IconPicker, iconPatch } from "./icons";
+import { autoIcon, IconPicker, iconPatch } from "./icons";
 import { Button, ColorPicker, ErrorBox, Field, MoneyInput } from "./ui";
 
 export function CardForm({ card, onDone }: { card?: CreditCard; onDone: () => void }) {
@@ -67,7 +67,7 @@ export function CardForm({ card, onDone }: { card?: CreditCard; onDone: () => vo
         </Field>
       </div>
       <Field label="Cor">{() => <ColorPicker value={color} onChange={setColor} />}</Field>
-      <Field label="Ícone">{() => <IconPicker value={icon} onChange={setIcon} color="var(--brand)" suggested="cartao" />}</Field>
+      <Field label="Ícone">{() => <IconPicker value={icon} onChange={setIcon} color="var(--brand)" suggested={autoIcon(name) ?? "cartao"} brands="first" />}</Field>
       <ErrorBox>{error}</ErrorBox>
       <Button type="submit" loading={saving} className="w-full">
         {card ? "Salvar cartão" : "Adicionar cartão"}

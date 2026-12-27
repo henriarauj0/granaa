@@ -6,7 +6,7 @@ import { Suspense, useMemo, useState } from "react";
 import { CategoryBreakdown } from "@/components/category-breakdown";
 import { PillBars } from "@/components/charts";
 import { useData } from "@/components/data-provider";
-import { EntityIcon } from "@/components/icons";
+import { EntityIcon, payeeIcon } from "@/components/icons";
 import { ComparisonLine, PeriodNav } from "@/components/period";
 import { EmptyState, PageHeader, Segmented, StatStrip } from "@/components/ui";
 import { isValidISODate, today } from "@/lib/dates";
@@ -111,7 +111,7 @@ function Gastos() {
                 const c = m.categoryId ? categoryById.get(m.categoryId) : null;
                 return (
                   <li key={m.key} className="card flex w-36 shrink-0 snap-start scroll-ml-4 flex-col items-center px-3 py-4 text-center">
-                    <EntityIcon icon={c?.icon} name={c?.name ?? m.name} color={c?.color ?? "var(--muted)"} fallback={Store} />
+                    <EntityIcon icon={payeeIcon(m.name, c?.icon)} name={c?.name ?? m.name} color={c?.color ?? "var(--muted)"} fallback={Store} />
                     <span className="mt-3 w-full truncate text-xs text-ink-2">{m.name}</span>
                     <span className="num mt-0.5 font-medium">{formatMoney(m.total)}</span>
                     <span className="mt-0.5 text-xs text-muted">{m.count === 1 ? "1 vez" : `${m.count} vezes`}</span>

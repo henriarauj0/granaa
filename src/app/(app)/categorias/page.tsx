@@ -3,7 +3,7 @@
 import { Plus, Tags, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useData } from "@/components/data-provider";
-import { EntityIcon, IconPicker, iconPatch, suggestIcon } from "@/components/icons";
+import { autoIcon, EntityIcon, IconPicker, iconPatch } from "@/components/icons";
 import { Button, ColorPicker, EmptyState, ErrorBox, Field, IconButton, MoneyInput, PageHeader, Segmented, Sheet } from "@/components/ui";
 import { deleteCategory, saveBudget, saveCategory } from "@/lib/api";
 import { formatMoney } from "@/lib/money";
@@ -100,7 +100,7 @@ function CategoryForm({ category, kind, usage, onDone }: { category?: Category; 
     >
       <Field label="Nome">{(id) => <input id={id} className="field" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
       <Field label="Cor">{() => <ColorPicker value={color} onChange={setColor} />}</Field>
-      <Field label="Ícone">{() => <IconPicker value={icon} onChange={setIcon} color={color} suggested={suggestIcon(name)} />}</Field>
+      <Field label="Ícone">{() => <IconPicker value={icon} onChange={setIcon} color={color} suggested={autoIcon(name)} brands="last" />}</Field>
       {isExpense && planningReady ? (
         <Field label="Limite por mês (opcional)" hint="O início avisa quando o gasto chegar a 80% e quando passar do limite. Vazio: sem limite.">
           {(id) => <MoneyInput id={id} value={limit} onChange={setLimit} />}

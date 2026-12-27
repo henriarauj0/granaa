@@ -1,3 +1,5 @@
+"use client";
+
 import {
   Apple,
   Baby,
@@ -67,7 +69,8 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
-import { createElement } from "react";
+import { createElement, useState, type ReactNode } from "react";
+import { BRAND_GROUPS, brandByIcon, brandFor, brandIcon, type Brand } from "@/lib/brands";
 import { normalizeDescription } from "@/lib/import/categorize";
 
 /**
@@ -186,6 +189,26 @@ export function suggestIcon(name: string): string | null {
   return null;
 }
 
+/** Ícone automático: o logotipo, se o nome citar uma marca conhecida, ou o ícone sugerido. */
+export function autoIcon(name: string): string | null {
+  const brand = brandFor(name);
+  return brand ? brandIcon(brand) : suggestIcon(name);
+}
+
+/** Ícone de um lançamento: o logotipo de quem recebeu vale mais que o ícone da categoria. */
+export function payeeIcon(description: string, categoryIcon?: string | null): string | null | undefined {
+  const brand = brandFor(description);
+  return brand ? brandIcon(brand) : categoryIcon;
+}
+
+/** Logotipo recortado em círculo. A borda separa os logotipos pretos e brancos do fundo. */
+export function BrandLogo({ brand, className = "size-10" }: { brand: Brand; className?: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- SVG pequeno do próprio app, sem o que otimizar
+    <img src={`/marcas/${brand.key}.svg`} alt="" loading="lazy" decoding="async" className={`shrink-0 rounded-full border border-line object-cover ${className}`} />
+  );
+}
+
 /** Só envia o ícone ao banco quando ele mudou. */
 export const iconPatch = (before: string | null | undefined, after: string | null) =>
   after === (before ?? null) ? {} : { icon: after };
@@ -195,8 +218,8 @@ export function iconFor(key: string | null | undefined): LucideIcon | null {
 }
 
 /**
- * Círculo colorido com o ícone escolhido, o sugerido pelo nome ou, sem
- * nenhum dos dois, a primeira letra do nome.
+ * Círculo com o ícone escolhido, o logotipo da marca citada no nome, o ícone
+ * sugerido pelo nome ou, sem nenhum deles, a primeira letra do nome.
  */
 export function EntityIcon({
   icon,
@@ -212,7 +235,10 @@ export function EntityIcon({
   fallback?: LucideIcon | null;
   size?: "sm" | "md";
 }) {
-  const Icon = iconFor(icon) ?? iconFor(suggestIcon(name)) ?? fallback ?? null;
+  const chosen = iconFor(icon);
+  const brand = brandByIcon(icon) ?? (chosen ? null : brandFor(name));
+  if (brand) return <BrandLogo brand={brand} className={size === "sm" ? "size-8" : "size-10"} />;
+  const Icon = chosen ?? iconFor(suggestIcon(name)) ?? fallback ?? null;
   const box = size === "sm" ? "size-8 text-xs" : "size-10 text-sm";
   return (
     <span
@@ -229,8 +255,17 @@ export function EntityIcon({
 /** Ícones sobrepostos ("Nubank, Inter, +2"), para mostrar de onde saiu o dinheiro sem ocupar espaço. */
 export function IconStack({ items, max = 3 }: { items: Array<{ key: string; icon?: string | null; name: string; color: string; fallback?: LucideIcon }>; max?: number }) {
   if (items.length === 0) return null;
-  const shown = items.slice(0, max);
-  const rest = items.length - shown.length;
+  // conta e cartão do mesmo banco têm o mesmo logotipo: aparece uma vez só
+  const seen = new Set<string>();
+  const unique = items.filter((i) => {
+    const brand = brandByIcon(i.icon) ?? (i.icon ? null : brandFor(i.name));
+    if (!brand) return true;
+    if (seen.has(brand.key)) return false;
+    seen.add(brand.key);
+    return true;
+  });
+  const shown = unique.slice(0, max);
+  const rest = unique.length - shown.length;
   return (
     <span className="flex shrink-0 pl-2.5" role="img" aria-label={items.map((i) => i.name).join(", ")}>
       {shown.map((i) => (
@@ -250,45 +285,90 @@ export function IconPicker({
   onChange,
   color,
   suggested,
+  brands,
 }: {
   value: string | null;
   onChange: (key: string | null) => void;
   color: string;
   /** ícone automático, mostrado quando nada foi escolhido */
   suggested: string | null;
+  /** onde ficam os logotipos: antes dos ícones (contas e cartões) ou depois; sem o valor, não aparecem */
+  brands?: "first" | "last";
 }) {
+  const [search, setSearch] = useState("");
   const current = value ?? suggested;
+  const term = normalizeDescription(search);
+  const hit = (...names: string[]) => !term || names.some((n) => normalizeDescription(n).includes(term));
+
+  const option = (key: string, label: string, content: ReactNode, logo = false) => {
+    const on = current === key;
+    return (
+      <button
+        key={key}
+        type="button"
+        role="radio"
+        aria-checked={on}
+        aria-label={label}
+        title={label}
+        onClick={() => onChange(value === key ? null : key)}
+        className={`flex aspect-square items-center justify-center rounded-full border border-line text-ink-2 hover:bg-surface-2 ${logo && on ? "ring-2 ring-brand ring-offset-2 ring-offset-surface" : ""}`}
+        style={on && !logo ? { background: `color-mix(in oklab, ${color} 22%, transparent)`, color, borderColor: color } : undefined}
+      >
+        {content}
+      </button>
+    );
+  };
+  const group = (label: string, items: ReactNode[]) =>
+    items.length === 0 ? null : (
+      <div key={label}>
+        <p className="mb-1.5 text-xs font-medium text-ink-2">{label}</p>
+        <div className="grid grid-cols-7 gap-1.5" role="radiogroup" aria-label={`Ícones: ${label}`}>
+          {items}
+        </div>
+      </div>
+    );
+
+  const icons = ICON_GROUPS.map((g) =>
+    group(
+      g.label,
+      Object.entries(g.icons)
+        .filter(([key]) => hit(key, g.label))
+        .map(([key, Icon]) => option(key, key, <Icon className="size-5" />)),
+    ),
+  );
+  // em contas e cartões, os bancos vêm antes das lojas
+  const ordered = brands === "first" ? [...BRAND_GROUPS].sort((a, b) => Number(b.label.startsWith("Ban")) - Number(a.label.startsWith("Ban"))) : BRAND_GROUPS;
+  const logos = !brands
+    ? []
+    : ordered.map((g) =>
+        group(
+          g.label,
+          g.brands.filter((b) => hit(b.label, b.key)).map((b) => option(brandIcon(b), b.label, <BrandLogo brand={b} className="size-full border-0" />, true)),
+        ),
+      );
+  const sections = (brands === "first" ? [...logos, ...icons] : [...icons, ...logos]).filter(Boolean);
+
   return (
     <div className="space-y-3">
       <p className="text-xs text-muted">
         {value ? "Toque no ícone escolhido para voltar ao automático." : suggested ? "Escolhido automaticamente pelo nome." : "Sem ícone: aparece a inicial do nome."}
       </p>
-      <div className="max-h-64 space-y-3 overflow-y-auto pr-1">
-        {ICON_GROUPS.map((g) => (
-          <div key={g.label}>
-            <p className="mb-1.5 text-xs font-medium text-ink-2">{g.label}</p>
-            <div className="grid grid-cols-7 gap-1.5" role="radiogroup" aria-label={`Ícones: ${g.label}`}>
-              {Object.entries(g.icons).map(([key, Icon]) => {
-                const on = current === key;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
-                    aria-label={key}
-                    title={key}
-                    onClick={() => onChange(value === key ? null : key)}
-                    className="flex aspect-square items-center justify-center rounded-full border border-line text-ink-2 hover:bg-surface-2"
-                    style={on ? { background: `color-mix(in oklab, ${color} 22%, transparent)`, color, borderColor: color } : undefined}
-                  >
-                    <Icon className="size-5" />
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ))}
+      {brands ? (
+        <input
+          type="search"
+          className="field"
+          aria-label="Buscar ícone ou marca"
+          placeholder="Buscar ícone ou marca"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          // Enter aqui só busca; não envia o formulário em volta
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.preventDefault();
+          }}
+        />
+      ) : null}
+      <div className="max-h-64 space-y-3 overflow-y-auto p-1">
+        {sections.length > 0 ? sections : <p className="py-3 text-center text-sm text-muted">Nada encontrado. Tente outro nome.</p>}
       </div>
     </div>
   );

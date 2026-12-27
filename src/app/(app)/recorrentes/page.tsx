@@ -11,6 +11,8 @@ import { buildRemindersCalendar } from "@/lib/ics";
 import { formatMoney } from "@/lib/money";
 import { monthlyFixed, nextOccurrence } from "@/lib/recurring";
 import type { RecurringTransaction } from "@/lib/types";
+import { BrandLogo } from "@/components/icons";
+import { brandFor } from "@/lib/brands";
 
 function downloadCalendar(text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: "text/calendar;charset=utf-8" }));
@@ -87,11 +89,16 @@ export default function RecorrentesPage() {
           ) : (
             recurring.map((r) => {
               const next = nextOccurrence(r);
+              const brand = brandFor(r.description);
               return (
                 <button key={r.id} onClick={() => setEditing(r)} className="flex w-full items-center gap-3 p-4 text-left hover:bg-surface-2">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
-                    <Repeat className="size-5" />
-                  </span>
+                  {brand ? (
+                    <BrandLogo brand={brand} />
+                  ) : (
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
+                      <Repeat className="size-5" />
+                    </span>
+                  )}
                   <span className="min-w-0 flex-1">
                     <span className={`block truncate font-medium ${r.active ? "" : "text-muted line-through"}`}>{r.description}</span>
                     <span className="block truncate text-xs text-muted">

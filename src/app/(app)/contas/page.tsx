@@ -3,7 +3,7 @@
 import { Archive, ArchiveRestore, Landmark, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useData } from "@/components/data-provider";
-import { EntityIcon, IconPicker, iconPatch, suggestIcon } from "@/components/icons";
+import { autoIcon, EntityIcon, IconPicker, iconPatch } from "@/components/icons";
 import { Button, ColorPicker, EmptyState, ErrorBox, Field, IconButton, MoneyInput, PageHeader, Sheet } from "@/components/ui";
 import { deleteAccount, saveAccount, setAccountArchived } from "@/lib/api";
 import { fullDate, today } from "@/lib/dates";
@@ -145,7 +145,7 @@ function AccountForm({ account, onDone }: { account?: Account; onDone: () => voi
         {(id) => <MoneyInput id={id} value={balance} onChange={setBalance} allowNegative />}
       </Field>
       <Field label="Cor">{() => <ColorPicker value={color} onChange={setColor} />}</Field>
-      <Field label="Ícone">{() => <IconPicker value={icon} onChange={setIcon} color={color} suggested={suggestIcon(name) ?? "banco"} />}</Field>
+      <Field label="Ícone">{() => <IconPicker value={icon} onChange={setIcon} color={color} suggested={autoIcon(name) ?? "banco"} brands="first" />}</Field>
       <ErrorBox>{error}</ErrorBox>
       <Button type="submit" loading={busy} className="w-full">
         {account ? "Salvar conta" : "Criar conta"}

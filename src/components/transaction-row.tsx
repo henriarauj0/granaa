@@ -6,7 +6,7 @@ import { shortDate } from "@/lib/dates";
 import { NO_CATEGORY, ORIGIN_LABEL, transactionOrigin, transactionSource, type TransactionOrigin } from "@/lib/finance";
 import type { Transaction } from "@/lib/types";
 import { useData } from "./data-provider";
-import { EntityIcon } from "./icons";
+import { EntityIcon, payeeIcon } from "./icons";
 import { Money } from "./ui";
 
 /**
@@ -65,7 +65,7 @@ export function TransactionRow({
         </span>
       ) : (
         <EntityIcon
-          icon={category?.icon}
+          icon={payeeIcon(t.description, category?.icon)}
           name={category?.name ?? t.description}
           color={category?.color ?? "var(--muted)"}
           fallback={category ? null : Icon}

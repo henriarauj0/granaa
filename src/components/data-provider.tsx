@@ -20,6 +20,8 @@ import { useAuth } from "./auth-provider";
 
 export interface AppData {
   profile: Profile | null;
+  /** false quando a migração da foto de perfil ainda não foi rodada no banco */
+  photoReady: boolean;
   accounts: Account[];
   cards: CreditCard[];
   categories: Category[];
@@ -64,6 +66,7 @@ interface DataState extends AppData {
 
 const empty: AppData = {
   profile: null,
+  photoReady: false,
   accounts: [],
   cards: [],
   categories: [],
@@ -152,8 +155,10 @@ async function fetchPlanning(owner: string): Promise<Pick<AppData, "recurring" |
  */
 async function fetchAll(userId: string, owner: string): Promise<AppData> {
   const supabase = getSupabase();
-  const [profile, accounts, cards, categories, goals, firstTransactions, invest, planning] = await Promise.all([
+  const [profile, photo, accounts, cards, categories, goals, firstTransactions, invest, planning] = await Promise.all([
     supabase.from("profiles").select("id, full_name").eq("id", userId).maybeSingle(),
+    // consulta à parte: sem a migração da foto, só ela falha e o app abre normalmente
+    supabase.from("profiles").select("avatar").eq("id", userId).maybeSingle(),
     supabase.from("accounts").select("*").eq("user_id", owner).order("created_at"),
     supabase.from("credit_cards").select("*").eq("user_id", owner).order("created_at"),
     supabase.from("categories").select("*").eq("user_id", owner).order("name"),
@@ -179,7 +184,8 @@ async function fetchAll(userId: string, owner: string): Promise<AppData> {
     console.warn("Não foi possível criar os lançamentos recorrentes:", e);
   }
   return {
-    profile: profile.data as Profile | null,
+    profile: profile.data ? { ...(profile.data as Profile), avatar: (photo.data?.avatar as string | null | undefined) ?? null } : null,
+    photoReady: !photo.error,
     accounts: (accounts.data as Account[]).map((a) => ({ ...a, initial_balance: num(a.initial_balance) })),
     cards: cardList,
     categories: categories.data as Category[],
