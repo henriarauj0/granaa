@@ -332,7 +332,7 @@ export default function ImportarPage() {
           />
         </label>
 
-        <details className="rounded-xl bg-surface-2 px-4 py-3 text-sm text-ink-2">
+        <details className="rounded-2xl bg-surface-2 px-4 py-3 text-sm text-ink-2">
           <summary className="-my-3 flex min-h-11 cursor-pointer items-center gap-2 font-medium text-ink">
             <Info className="size-4" /> Onde baixo o extrato?
           </summary>
@@ -519,7 +519,7 @@ export default function ImportarPage() {
               </details>
             ) : null}
 
-            <div className="sticky bottom-24 z-10 rounded-2xl border border-line bg-surface p-2.5 shadow-lg">
+            <div className="sticky bottom-24 z-10 glass rounded-3xl p-2.5">
               <div className="num mb-2 flex flex-wrap justify-between gap-x-3 px-1 text-xs font-medium">
                 <span className="text-income">+ {formatMoney(totals.in)}</span>
                 <span className="text-expense">− {formatMoney(totals.out)}</span>

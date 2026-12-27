@@ -23,7 +23,7 @@ export default function CategoriasPage() {
         title="Categorias"
         back="/mais"
         action={
-          <IconButton label="Nova categoria" onClick={() => setEditing("new")} className="bg-surface-2">
+          <IconButton label="Nova categoria" onClick={() => setEditing("new")} className="fill shrink-0 !text-on-fill">
             <Plus className="size-5" />
           </IconButton>
         }

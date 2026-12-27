@@ -1,19 +1,20 @@
 "use client";
 
 import { ChevronRight, Minus, Pencil, Plus, Target, Trash2, TrendingUp } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { useData } from "@/components/data-provider";
 import { EntityIcon, IconPicker, iconPatch, suggestIcon } from "@/components/icons";
-import { Button, ColorPicker, EmptyState, ErrorBox, Field, IconButton, MoneyInput, PageHeader, ProgressBar, Sheet, StatStrip } from "@/components/ui";
+import { Button, buttonClass, ColorPicker, EmptyState, ErrorBox, Field, MoneyInput, PageHeader, ProgressBar, Sheet, StatStrip } from "@/components/ui";
 import { deleteGoal, saveGoal, setGoalSaved } from "@/lib/api";
 import { fullDate, isValidISODate } from "@/lib/dates";
 import { goalProgress, monthlyNeeded } from "@/lib/finance";
-import { formatMoney } from "@/lib/money";
+import { exactMoney, formatMoney } from "@/lib/money";
 import type { Goal } from "@/lib/types";
 
 export default function MetasPage() {
   const { goals } = useData();
-  const [editing, setEditing] = useState<Goal | "new" | null>(null);
+  const [editing, setEditing] = useState<Goal | null>(null);
   const [moving, setMoving] = useState<{ goal: Goal; mode: "add" | "remove" } | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const open = goals.find((g) => g.id === openId) ?? null;
@@ -24,7 +25,15 @@ export default function MetasPage() {
 
   return (
     <>
-      <PageHeader title="Metas" />
+      <PageHeader
+        title="Metas"
+        eye
+        action={
+          <Link href="/metas/nova" aria-label="Nova meta" title="Nova meta" className="fill inline-flex size-11 shrink-0 items-center justify-center rounded-full">
+            <Plus className="size-5" />
+          </Link>
+        }
+      />
 
       {goals.length === 0 ? (
         <div className="card">
@@ -32,7 +41,7 @@ export default function MetasPage() {
             icon={<Target className="size-6" />}
             title="Crie sua primeira meta"
             text="Reserva de emergência, viagem, um carro novo... defina o valor-alvo e acompanhe quanto já acumulou, esteja o dinheiro em qualquer conta ou investimento."
-            action={<Button onClick={() => setEditing("new")}>Nova meta</Button>}
+            action={<Link href="/metas/nova" className={buttonClass()}>Nova meta</Link>}
           />
         </div>
       ) : (
@@ -51,9 +60,6 @@ export default function MetasPage() {
               <h2 id="metas-h" className="flex items-center gap-2 text-lg font-medium">
                 <Target className="size-5 text-ink-2" /> Suas metas <span className="text-sm text-muted">({goals.length})</span>
               </h2>
-              <IconButton label="Nova meta" onClick={() => setEditing("new")} className="bg-brand text-on-brand hover:bg-brand-strong">
-                <Plus className="size-5" />
-              </IconButton>
             </div>
             <ul className="divide-y divide-line">
               {goals.map((g) => {
@@ -98,8 +104,8 @@ export default function MetasPage() {
           />
         ) : null}
       </Sheet>
-      <Sheet open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "Nova meta" : "Editar meta"}>
-        {editing !== null ? <GoalForm goal={editing === "new" ? undefined : editing} onDone={() => setEditing(null)} /> : null}
+      <Sheet open={editing !== null} onClose={() => setEditing(null)} title="Editar meta">
+        {editing !== null ? <GoalForm goal={editing} onDone={() => setEditing(null)} /> : null}
       </Sheet>
       <Sheet open={moving !== null} onClose={() => setMoving(null)} title={moving?.mode === "add" ? "Adicionar ao acumulado" : "Diminuir do acumulado"}>
         {moving ? <MoveForm goal={moving.goal} mode={moving.mode} onDone={() => setMoving(null)} /> : null}
@@ -146,14 +152,14 @@ function GoalDetail({ goal: g, onMove, onEdit }: { goal: Goal; onMove: (mode: "a
   );
 }
 
-function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) {
+function GoalForm({ goal, onDone }: { goal: Goal; onDone: () => void }) {
   const { reload } = useData();
-  const [name, setName] = useState(goal?.name ?? "");
-  const [target, setTarget] = useState<number | null>(goal?.target_amount ?? null);
-  const [saved, setSaved] = useState<number | null>(goal?.saved_amount ?? 0);
-  const [deadline, setDeadline] = useState(goal?.deadline ?? "");
-  const [color, setColor] = useState(goal?.color ?? "#0B6B45");
-  const [icon, setIcon] = useState<string | null>(goal?.icon ?? null);
+  const [name, setName] = useState(goal.name);
+  const [target, setTarget] = useState<number | null>(goal.target_amount);
+  const [saved, setSaved] = useState<number | null>(goal.saved_amount);
+  const [deadline, setDeadline] = useState(goal.deadline ?? "");
+  const [color, setColor] = useState(goal.color);
+  const [icon, setIcon] = useState<string | null>(goal.icon ?? null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -164,7 +170,7 @@ function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) {
     if (deadline && !isValidISODate(deadline)) return setError("Prazo inválido.");
     setBusy(true);
     try {
-      await saveGoal({ name: name.trim(), target_amount: target, saved_amount: Math.max(0, saved ?? 0), deadline: deadline || null, color, ...iconPatch(goal?.icon, icon) }, goal?.id);
+      await saveGoal({ name: name.trim(), target_amount: target, saved_amount: Math.max(0, saved ?? 0), deadline: deadline || null, color, ...iconPatch(goal.icon, icon) }, goal.id);
       await reload();
       onDone();
     } catch (err) {
@@ -174,7 +180,7 @@ function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) {
   }
 
   async function remove() {
-    if (!goal || !window.confirm(`Excluir a meta "${goal.name}"?`)) return;
+    if (!window.confirm(`Excluir a meta "${goal.name}"?`)) return;
     setBusy(true);
     try {
       await deleteGoal(goal.id);
@@ -200,13 +206,11 @@ function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) {
       <Field label="Ícone">{() => <IconPicker value={icon} onChange={setIcon} color={color} suggested={suggestIcon(name) ?? "meta"} />}</Field>
       <ErrorBox>{error}</ErrorBox>
       <Button type="submit" loading={busy} className="w-full">
-        {goal ? "Salvar meta" : "Criar meta"}
+        Salvar meta
       </Button>
-      {goal ? (
-        <Button type="button" variant="danger" className="w-full" onClick={remove} disabled={busy}>
-          <Trash2 className="size-4" /> Excluir meta
-        </Button>
-      ) : null}
+      <Button type="button" variant="danger" className="w-full" onClick={remove} disabled={busy}>
+        <Trash2 className="size-4" /> Excluir meta
+      </Button>
     </form>
   );
 }
@@ -220,7 +224,7 @@ function MoveForm({ goal, mode, onDone }: { goal: Goal; mode: "add" | "remove"; 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!amount || amount <= 0) return setError("Informe um valor.");
-    if (mode === "remove" && amount > goal.saved_amount) return setError(`O acumulado desta meta é ${formatMoney(goal.saved_amount)}.`);
+    if (mode === "remove" && amount > goal.saved_amount) return setError(`O acumulado desta meta é ${exactMoney(goal.saved_amount)}.`);
     setBusy(true);
     try {
       await setGoalSaved(goal.id, goal.saved_amount + (mode === "add" ? amount : -amount));

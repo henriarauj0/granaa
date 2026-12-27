@@ -4,7 +4,7 @@
 // de notificações. Formato: RFC 5545.
 import { addMonths, parts, today } from "./dates";
 import { currentInvoiceMonth, invoiceDueDate } from "./finance";
-import { formatMoney } from "./money";
+import { exactMoney } from "./money";
 import { nextOccurrence, occurrenceDate } from "./recurring";
 import type { CreditCard, RecurringTransaction } from "./types";
 
@@ -110,7 +110,7 @@ export function buildRemindersCalendar(
       uid: `recorrente-${r.id}@granaa`,
       start,
       rule: monthlyRule(r.day_of_month, until),
-      summary: `Vence: ${r.description} (${formatMoney(r.amount)})`,
+      summary: `Vence: ${r.description} (${exactMoney(r.amount)})`,
       description: `Conta fixa cadastrada no Granaa desde ${r.start_month.slice(5, 7)}/${parts(r.start_month).year}.`,
       stamp,
     });

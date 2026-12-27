@@ -88,7 +88,7 @@ export default function ConvitePage() {
       <div className="mb-10">
         <Logo />
       </div>
-      <h1 className="text-3xl leading-tight font-bold tracking-tight">Convite</h1>
+      <h1 className="text-3xl leading-tight font-medium tracking-tight">Convite</h1>
       <div className="mt-8">
         {view.state === "carregando" ? (
           <Spinner />

@@ -164,7 +164,7 @@ const BY_NAME: Array<[RegExp, string]> = [
   [/emprestimo|financiamento/, "emprestimo"],
   [/saque/, "dinheiro"],
   [/salario|pagamento|pro ?labore|honorario/, "trabalho"],
-  [/invest|rendimento|aplicac/, "investimento"],
+  [/invest|rendimento|aplicac|liberdade financ|aposentad|renda passiva/, "investimento"],
   [/reembolso|estorno/, "recibo"],
   [/renda extra|freela|bico/, "moedas"],
   [/academia|esporte/, "academia"],
@@ -216,12 +216,30 @@ export function EntityIcon({
   const box = size === "sm" ? "size-8 text-xs" : "size-10 text-sm";
   return (
     <span
-      className={`flex shrink-0 items-center justify-center rounded-full font-bold ${box}`}
+      className={`flex shrink-0 items-center justify-center rounded-full font-medium ${box}`}
       // o desenho puxa um pouco para a cor do texto: cores escuras continuam visíveis no tema escuro
       style={{ background: `color-mix(in oklab, ${color} 20%, transparent)`, color: `color-mix(in oklab, ${color} 72%, var(--ink))` }}
       aria-hidden
     >
       {Icon ? createElement(Icon, { className: size === "sm" ? "size-4" : "size-5" }) : name.charAt(0).toUpperCase()}
+    </span>
+  );
+}
+
+/** Ícones sobrepostos ("Nubank, Inter, +2"), para mostrar de onde saiu o dinheiro sem ocupar espaço. */
+export function IconStack({ items, max = 3 }: { items: Array<{ key: string; icon?: string | null; name: string; color: string; fallback?: LucideIcon }>; max?: number }) {
+  if (items.length === 0) return null;
+  const shown = items.slice(0, max);
+  const rest = items.length - shown.length;
+  return (
+    <span className="flex shrink-0 pl-2.5" role="img" aria-label={items.map((i) => i.name).join(", ")}>
+      {shown.map((i) => (
+        // fundo opaco: o ícone é translúcido e deixaria ver o de baixo
+        <span key={i.key} className="-ml-2.5 rounded-full bg-surface ring-2 ring-surface">
+          <EntityIcon icon={i.icon} name={i.name} color={i.color} fallback={i.fallback} />
+        </span>
+      ))}
+      {rest > 0 ? <span className="fill -ml-2.5 flex size-10 items-center justify-center rounded-full text-xs font-medium ring-2 ring-surface">+{rest}</span> : null}
     </span>
   );
 }

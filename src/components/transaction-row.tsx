@@ -57,7 +57,7 @@ export function TransactionRow({
       {selecting ? (
         <span
           className={`flex size-10 shrink-0 items-center justify-center rounded-full border-2 ${
-            selected ? "border-brand bg-brand text-on-brand" : "border-line"
+            selected ? "border-brand bg-fill text-on-fill" : "border-line"
           }`}
           aria-hidden
         >
@@ -80,10 +80,10 @@ export function TransactionRow({
             </span>
           ) : null}
         </span>
-        <span className="flex items-center gap-1 truncate text-xs text-muted">
+        <span className="flex items-center gap-1 text-xs text-muted">
           {card && t.kind !== "card_payment" ? <CreditCard className="size-3 shrink-0" aria-label="Cartão" /> : null}
           {origin ? <OriginMark origin={origin} /> : null}
-          {[showDate ? shortDate(t.date) : null, category?.name ?? kindName, where].filter(Boolean).join(" · ")}
+          <span className="truncate">{[showDate ? shortDate(t.date) : null, category?.name ?? kindName, where].filter(Boolean).join(" · ")}</span>
         </span>
       </span>
       <Money value={t.amount} kind={sign} className="text-sm font-semibold" />

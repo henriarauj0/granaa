@@ -7,20 +7,35 @@ import { describe, expect, it } from "vitest";
 
 const css = readFileSync(fileURLToPath(new URL("../../app/globals.css", import.meta.url)), "utf8");
 
-function tokens(selector: string): Record<string, string> {
-  const start = css.indexOf(selector + " {");
+type Color = { rgb: number[]; alpha: number };
+
+/** Cores em #rrggbb ou rgb(r g b / a) do bloco que começa em `selector`. */
+function tokens(selector: string): Record<string, Color> {
+  const start = css.indexOf(selector);
+  if (start < 0) throw new Error(`bloco não encontrado: ${selector}`);
   const body = css.slice(start, css.indexOf("\n}", start));
-  return Object.fromEntries([...body.matchAll(/--([a-z0-9-]+):\s*(#[0-9a-f]{6})\s*;/gi)].map((m) => [m[1], m[2]]));
+  const out: Record<string, Color> = {};
+  for (const [, name, hex] of body.matchAll(/--([a-z0-9-]+):\s*(#[0-9a-f]{6})\s*;/gi)) {
+    out[name] = { rgb: [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)), alpha: 1 };
+  }
+  for (const [, name, r, g, b, a] of body.matchAll(/--([a-z0-9-]+):\s*rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)\s*;/g)) {
+    out[name] = { rgb: [r, g, b].map(Number), alpha: Number(a) };
+  }
+  return out;
 }
 
-const light = tokens(":root");
-const dark = { ...light, ...tokens(':root[data-theme="dark"]') };
+const light = tokens(":root {");
+const dark = { ...light, ...tokens(':root[data-theme="dark"],\n.scope-dark {') };
 
-function luminance(hex: string): number {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+/** Soma as camadas translúcidas, da de baixo para a de cima. */
+const stack = (...layers: Color[]) =>
+  layers.reduce<number[]>((under, l) => under.map((c, i) => l.rgb[i] * l.alpha + c * (1 - l.alpha)), [0, 0, 0]);
+
+function luminance(rgb: number[]): number {
+  const [r, g, b] = rgb.map((v) => v / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
-const ratio = (a: string, b: string) => {
+const ratio = (a: number[], b: number[]) => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 };
@@ -31,25 +46,50 @@ describe.each([
   ["claro", light],
   ["escuro", dark],
 ])("contraste no tema %s", (_name, t) => {
-  it("texto secundário e de aviso passam de 4,5:1 em todos os fundos", () => {
-    for (const bg of ["bg", "surface", "surface-2"]) {
-      expect(ratio(t["muted"], t[bg]), `muted sobre ${bg}`).toBeGreaterThanOrEqual(4.5);
+  // o vidro deixa ver o fundo, que varia entre --bg e --bg-peak: confere os dois extremos,
+  // com e sem o bloco cinza por cima, e a superfície opaca das folhas
+  const backgrounds: Record<string, number[]> = { surface: stack(t.surface), "surface + bloco": stack(t.surface, t["surface-2"]) };
+  for (const bg of ["bg", "bg-peak"]) {
+    backgrounds[bg] = stack(t[bg]);
+    backgrounds[`${bg} + bloco`] = stack(t[bg], t["surface-2"]);
+    for (const glass of ["glass", "glass-hi"]) {
+      backgrounds[`${bg} + ${glass}`] = stack(t[bg], t[glass]);
+      backgrounds[`${bg} + ${glass} + bloco`] = stack(t[bg], t[glass], t["surface-2"]);
     }
-    // sobre o verde claro dos ícones só vai o próprio verde da marca
-    expect(ratio(t["brand"], t["brand-soft"]), "brand sobre brand-soft").toBeGreaterThanOrEqual(4.5);
-    for (const bg of ["surface", "warning-soft"]) {
-      expect(ratio(t["warning"], t[bg]), `warning sobre ${bg}`).toBeGreaterThanOrEqual(4.5);
-    }
-    for (const c of ["ink", "ink-2", "brand", "income", "expense"]) {
-      expect(ratio(t[c], t["surface"]), `${c} sobre surface`).toBeGreaterThanOrEqual(4.5);
-    }
-  });
+  }
 
-  it("cores dos gráficos passam de 3:1 sobre o cartão e o bloco cinza", () => {
-    for (const s of SERIES) {
-      for (const bg of ["surface", "surface-2"]) {
-        expect(ratio(t[s], t[bg]), `${s} sobre ${bg}`).toBeGreaterThanOrEqual(3);
+  it("todos os textos passam de 4,5:1 em qualquer camada de vidro", () => {
+    for (const c of ["ink", "ink-2", "muted", "brand", "income", "expense", "warning"]) {
+      for (const [name, bg] of Object.entries(backgrounds)) {
+        expect(ratio(stack(t[c]), bg), `${c} sobre ${name}`).toBeGreaterThanOrEqual(4.5);
       }
     }
   });
+
+  it("selos coloridos e botões cheios passam de 4,5:1", () => {
+    for (const [text, soft] of [["brand", "brand-soft"], ["warning", "warning-soft"], ["expense", "danger-soft"]]) {
+      for (const under of [[t.surface], [t.bg, t.glass], [t["bg-peak"], t.glass], [t["bg-peak"], t["glass-hi"]]]) {
+        expect(ratio(stack(t[text]), stack(...under, t[soft])), `${text} sobre ${soft}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+    for (const fill of ["fill", "fill-hi"]) expect(ratio(stack(t["on-fill"]), stack(t[fill])), fill).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(stack(t["on-raised"]), stack(t.raised)), "raised").toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("cores dos gráficos passam de 3:1 em qualquer camada de vidro", () => {
+    for (const s of SERIES) {
+      for (const [name, bg] of Object.entries(backgrounds)) {
+        expect(ratio(stack(t[s]), bg), `${s} sobre ${name}`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+});
+
+it("texto do topo verde do Início passa de 4,5:1 em toda a extensão do degradê", () => {
+  const start = css.indexOf(".hero {");
+  const stops = [...css.slice(start, css.indexOf("}", start)).matchAll(/#[0-9a-f]{6}/gi)].map(([hex]) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
+  expect(stops.length).toBeGreaterThan(2);
+  for (const bg of stops) {
+    for (const c of ["ink", "ink-2"]) expect(ratio(stack(dark[c]), bg), c).toBeGreaterThanOrEqual(4.5);
+  }
 });

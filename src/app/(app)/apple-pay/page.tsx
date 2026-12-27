@@ -411,7 +411,7 @@ function QuickSetup() {
 function CopyValue({ value }: { value: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="flex items-center gap-2 rounded-xl bg-surface-2 p-2 pl-3">
+    <div className="flex items-center gap-2 rounded-2xl bg-surface-2 p-2 pl-3">
       <code className="min-w-0 flex-1 break-all text-xs">{value}</code>
       <button
         type="button"
@@ -424,7 +424,7 @@ function CopyValue({ value }: { value: string }) {
             // sem permissão de área de transferência: o texto continua visível para copiar à mão
           }
         }}
-        className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink-2"
+        className="inline-flex size-11 shrink-0 items-center justify-center glass-round rounded-full text-ink-2"
         aria-label="Copiar"
         title="Copiar"
       >

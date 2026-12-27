@@ -185,6 +185,7 @@ function Lancamentos() {
     <>
       <PageHeader
         title="Lançamentos"
+        eye
         action={
           <button type="button" aria-label="Escolher período" title="Escolher período" onClick={() => setPeriodOpen(true)} className={`size-12 ${ROUND}`}>
             <CalendarDays className="size-5" />

@@ -146,7 +146,7 @@ export function TransactionForm({ original }: { original?: Transaction }) {
   return (
     <form onSubmit={save} className="space-y-5">
       {isCardPayment ? (
-        <p className="rounded-xl bg-surface-2 px-4 py-3 text-sm text-ink-2">
+        <p className="rounded-2xl bg-surface-2 px-4 py-3 text-sm text-ink-2">
           Pagamento da fatura de {original?.invoice_month ? monthLabel(original.invoice_month) : ""}.
         </p>
       ) : (
@@ -215,7 +215,7 @@ export function TransactionForm({ original }: { original?: Transaction }) {
         ) : null}
       </div>
       {checkedAccount ? (
-        <p className="rounded-xl bg-surface-2 px-3 py-2 text-sm text-ink-2">
+        <p className="rounded-2xl bg-surface-2 px-3 py-2 text-sm text-ink-2">
           A data é anterior ao acerto de saldo de {checkedAccount.name} ({fullDate(checkedAccount.balance_date!)}). O
           lançamento entra no histórico e nos relatórios, mas não muda o saldo de hoje, que já foi conferido com o banco.
         </p>
@@ -295,13 +295,13 @@ export function TransactionForm({ original }: { original?: Transaction }) {
       ) : null}
 
       {original && transactionOrigin(original) ? (
-        <p className="rounded-xl bg-surface-2 px-4 py-3 text-sm text-ink-2">
+        <p className="rounded-2xl bg-surface-2 px-4 py-3 text-sm text-ink-2">
           {ORIGIN_LABEL[transactionOrigin(original)!]}. As alterações valem só para este lançamento.
         </p>
       ) : null}
 
       {original?.installment_total ? (
-        <p className="rounded-xl bg-surface-2 px-4 py-3 text-sm text-ink-2">
+        <p className="rounded-2xl bg-surface-2 px-4 py-3 text-sm text-ink-2">
           Parcela {original.installment_number} de {original.installment_total}. As alterações valem só para esta parcela.
         </p>
       ) : null}
@@ -315,7 +315,7 @@ export function TransactionForm({ original }: { original?: Transaction }) {
           <div className="space-y-5 border-t border-line p-4">
             {dateField}
               {canRepeat ? (
-                <label className="flex items-start gap-3 rounded-xl bg-surface-2 p-3 text-sm">
+                <label className="flex items-start gap-3 rounded-2xl bg-surface-2 p-3 text-sm">
                   <input type="checkbox" className="mt-0.5 size-4 accent-brand" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} />
                   <span>
                     <span className="block font-medium">Repetir todo mês</span>
@@ -336,7 +336,7 @@ export function TransactionForm({ original }: { original?: Transaction }) {
       ) : (
         <>
           {canRepeat ? (
-            <label className="flex items-start gap-3 rounded-xl bg-surface-2 p-3 text-sm">
+            <label className="flex items-start gap-3 rounded-2xl bg-surface-2 p-3 text-sm">
               <input type="checkbox" className="mt-0.5 size-4 accent-brand" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} />
               <span>
                 <span className="block font-medium">Repetir todo mês</span>

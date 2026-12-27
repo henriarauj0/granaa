@@ -1,10 +1,11 @@
 "use client";
 
-import { ArrowDownRight, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Eye, EyeOff, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { addMonths, monthLabel } from "@/lib/dates";
 import { formatAmount, formatMoney, parseMoney } from "@/lib/money";
+import { useData } from "./data-provider";
 
 // ---------------------------------------------------------------------------
 // Botões
@@ -13,15 +14,18 @@ import { formatAmount, formatMoney, parseMoney } from "@/lib/money";
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-brand text-on-brand hover:bg-brand-strong",
-  secondary: "bg-surface-2 text-ink hover:bg-line",
+  primary: "fill",
+  secondary: "glass-round text-ink hover:bg-surface-2",
   ghost: "text-ink-2 hover:bg-surface-2",
-  danger: "bg-danger-soft text-expense hover:brightness-95",
+  danger: "bg-danger-soft text-expense hover:brightness-110",
 };
+
+/** Classe dos botões redondos com borda do cabeçalho e da fileira de ações. */
+export const ROUND = "glass-round inline-flex shrink-0 items-center justify-center rounded-full text-ink-2 hover:text-ink";
 
 /** Classes do botão, para links que precisam parecer botões. */
 export function buttonClass(variant: Variant = "primary", className = ""): string {
-  return `inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 font-semibold transition-colors disabled:opacity-50 ${variants[variant]} ${className}`;
+  return `inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5 font-semibold transition disabled:opacity-50 ${variants[variant]} ${className}`;
 }
 
 export function Button({
@@ -160,25 +164,41 @@ export function PageHeader({
   back,
   action,
   subtitle,
+  eye,
 }: {
   title: string;
   back?: string;
   action?: ReactNode;
   subtitle?: ReactNode;
+  /** mostra o olho que oculta os valores do app */
+  eye?: boolean;
 }) {
   return (
     <header className="mb-5 flex items-center gap-2">
       {back ? (
-        <Link href={back} aria-label="Voltar" className="-ml-2 inline-flex size-11 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2">
-          <ChevronLeft className="size-6" />
+        <Link href={back} aria-label="Voltar" className={`mr-1 size-11 ${ROUND}`}>
+          <ChevronLeft className="size-5" />
         </Link>
       ) : null}
       <div className="min-w-0 flex-1">
         <h1 className="truncate text-title font-medium tracking-tight">{title}</h1>
         {subtitle ? <p className="text-sm text-muted">{subtitle}</p> : null}
       </div>
+      {eye ? <EyeButton /> : null}
       {action}
     </header>
+  );
+}
+
+/** Olho: troca todos os valores em reais do app por "••••". A escolha fica no aparelho. */
+export function EyeButton({ className = `size-11 ${ROUND}` }: { className?: string }) {
+  const { valuesHidden, toggleValues } = useData();
+  const Icon = valuesHidden ? EyeOff : Eye;
+  const label = valuesHidden ? "Mostrar valores" : "Ocultar valores";
+  return (
+    <button type="button" onClick={toggleValues} aria-label={label} title={label} className={className}>
+      <Icon className="size-5" />
+    </button>
   );
 }
 
@@ -204,7 +224,7 @@ export function Collapsible({
     <details className="card group overflow-hidden">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 marker:hidden [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1">
-          <span className="block text-lg font-bold">{title}</span>
+          <span className="block text-lg font-medium">{title}</span>
           <span className="block truncate text-sm text-muted">{summary}</span>
         </span>
         <ChevronDown className="size-5 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden />
@@ -235,7 +255,7 @@ export function PeriodSwitcher({
   onNext: () => void;
 }) {
   return (
-    <div className="flex items-center justify-between rounded-full border border-line bg-surface p-1">
+    <div className="glass-round flex items-center justify-between rounded-full p-1">
       <IconButton label={unit === "semana" ? "Semana anterior" : unit === "dia" ? "Dia anterior" : "Mês anterior"} onClick={onPrev}>
         <ChevronLeft className="size-5" />
       </IconButton>
@@ -318,9 +338,6 @@ export function SummaryStrip({ income, expense, balance }: { income: number; exp
   );
 }
 
-/** Classe dos botões redondos com borda do cabeçalho e da fileira de ações. */
-export const ROUND = "inline-flex items-center justify-center rounded-full border border-line bg-surface text-ink-2 hover:bg-surface-2";
-
 /** Ação redonda com rótulo embaixo, como "Filtros" e "Exportar". */
 export function RoundAction({
   label,
@@ -340,7 +357,7 @@ export function RoundAction({
       <span
         className={`size-14 ${
           primary
-            ? "inline-flex items-center justify-center rounded-full bg-brand text-on-brand hover:bg-brand-strong"
+            ? "fill inline-flex items-center justify-center rounded-full"
             : `${ROUND} ${active ? "border-brand text-brand" : ""}`
         }`}
       >
@@ -364,19 +381,22 @@ export function Pills<T extends string>({
   label: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          role="radio"
-          aria-checked={value === o.value}
-          onClick={() => onChange(o.value)}
-          className="min-h-11 shrink-0 rounded-full border border-line px-4 text-sm font-semibold text-ink-2 aria-checked:border-brand aria-checked:bg-brand aria-checked:text-on-brand"
-        >
-          {o.label}
-        </button>
-      ))}
+    // flow-root: o respiro da sombra se anula aqui dentro e não mexe no espaço dado pela tela
+    <div className="flow-root">
+      <div role="radiogroup" aria-label={label} className="-mx-4 -mt-3 -mb-6 flex gap-2 overflow-x-auto px-4 pt-3 pb-6 [scrollbar-width:none]">
+        {options.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={value === o.value}
+            onClick={() => onChange(o.value)}
+            className={`min-h-11 shrink-0 rounded-full px-5 text-sm font-medium ${value === o.value ? "fill" : "glass-round text-ink-2"}`}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -384,7 +404,7 @@ export function Pills<T extends string>({
 export function EmptyState({ icon, title, text, action }: { icon: ReactNode; title: string; text?: string; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center px-6 py-10 text-center">
-      <div className="mb-3 flex size-14 items-center justify-center rounded-2xl bg-brand-soft text-brand">{icon}</div>
+      <div className="glass-round mb-3 flex size-14 items-center justify-center rounded-full text-brand">{icon}</div>
       <p className="font-semibold">{title}</p>
       {text ? <p className="mt-1 max-w-xs text-sm text-muted">{text}</p> : null}
       {action ? <div className="mt-2 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_button]:min-h-11">{action}</div> : null}
@@ -398,11 +418,18 @@ export function Money({ value, kind, className = "" }: { value: number; kind?: "
   return <span className={`num whitespace-nowrap ${color} ${className}`}>{sign}{formatMoney(kind && kind !== "neutral" ? Math.abs(value) : value)}</span>;
 }
 
-export function ProgressBar({ value, color = "var(--brand)", label, thin }: { value: number; color?: string; label: string; thin?: boolean }) {
+/** Degradê das barras: do claro ao tom cheio; com cor própria, clareia a própria cor. */
+export function barGradient(color?: string, angle = 90): string {
+  return color
+    ? `linear-gradient(${angle}deg, color-mix(in oklab, ${color} 55%, white), ${color})`
+    : `linear-gradient(${angle}deg, var(--bar-from), var(--bar-to))`;
+}
+
+export function ProgressBar({ value, color, label, thin }: { value: number; color?: string; label: string; thin?: boolean }) {
   const pct = Math.round(Math.min(1, Math.max(0, value)) * 100);
   return (
     <div role="progressbar" aria-label={label} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className={`${thin ? "h-1.5" : "h-2"} w-full overflow-hidden rounded-full bg-surface-2`}>
-      <div className="bar-fill h-full rounded-full transition-[width] duration-500" style={{ width: `${pct}%`, background: color }} />
+      <div className="bar-fill h-full rounded-full transition-[width] duration-500" style={{ width: `${pct}%`, background: barGradient(color) }} />
     </div>
   );
 }
@@ -420,7 +447,7 @@ export function Badge({ children, tone = "neutral" }: { children: ReactNode; ton
 export function ErrorBox({ children }: { children: ReactNode }) {
   if (!children) return null;
   return (
-    <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-expense">
+    <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-sm text-expense">
       {children}
     </p>
   );
@@ -445,10 +472,10 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={title}>
-      <button aria-label="Fechar" className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="sheet-in safe-bottom relative max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-surface p-5 sm:rounded-3xl">
+      <button aria-label="Fechar" className="absolute inset-0 bg-black/55 backdrop-blur-sm" onClick={onClose} />
+      <div className="sheet-in safe-bottom relative max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-[32px] border border-line bg-surface p-5 shadow-2xl sm:rounded-[32px]">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-bold">{title}</h2>
+          <h2 className="text-lg font-medium">{title}</h2>
           <IconButton label="Fechar" onClick={onClose} className="-mr-2">
             <X className="size-5" />
           </IconButton>
@@ -485,14 +512,17 @@ export function Segmented<T extends string>({
   onChange,
   options,
   label,
+  accent,
 }: {
   value: T;
   onChange: (v: T) => void;
   options: Array<{ value: T; label: string }>;
   label: string;
+  /** opção ativa em verde (escolha de período) em vez de clara (abas) */
+  accent?: boolean;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl bg-surface-2 p-1">
+    <div role="radiogroup" aria-label={label} className="glass-round grid auto-cols-fr grid-flow-col gap-1 rounded-full p-1">
       {options.map((o) => (
         <button
           key={o.value}
@@ -500,7 +530,9 @@ export function Segmented<T extends string>({
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className="min-h-11 rounded-lg px-3 text-sm font-semibold text-ink-2 aria-checked:bg-raised aria-checked:text-ink aria-checked:shadow-sm"
+          className={`min-h-11 rounded-full px-2 text-sm font-medium transition-colors ${
+            value === o.value ? (accent ? "fill" : "bg-raised text-on-raised") : "text-ink-2"
+          }`}
         >
           {o.label}
         </button>

@@ -52,10 +52,11 @@ export default function RecorrentesPage() {
     <>
       <PageHeader
         title="Recorrentes"
+        eye
         back="/mais"
         subtitle="Contas fixas, assinaturas e receitas que se repetem"
         action={
-          <IconButton label="Nova recorrência" onClick={() => setEditing("new")} className="bg-surface-2">
+          <IconButton label="Nova recorrência" onClick={() => setEditing("new")} className="fill shrink-0 !text-on-fill">
             <Plus className="size-5" />
           </IconButton>
         }
@@ -88,7 +89,7 @@ export default function RecorrentesPage() {
               const next = nextOccurrence(r);
               return (
                 <button key={r.id} onClick={() => setEditing(r)} className="flex w-full items-center gap-3 p-4 text-left hover:bg-surface-2">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
                     <Repeat className="size-5" />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -281,7 +282,7 @@ function RecurringForm({ original, onDone }: { original?: RecurringTransaction; 
         </Field>
       </div>
       {original ? (
-        <label className="flex items-center gap-3 rounded-xl bg-surface-2 p-3 text-sm">
+        <label className="flex items-center gap-3 rounded-2xl bg-surface-2 p-3 text-sm">
           <input type="checkbox" className="size-4 accent-brand" checked={active} onChange={(e) => setActive(e.target.checked)} />
           <span>Ativa (desmarque para pausar sem apagar)</span>
         </label>

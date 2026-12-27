@@ -85,8 +85,9 @@ export default function InvestimentosPage() {
     <>
       <PageHeader
         title="Investimentos"
+        eye
         action={
-          <IconButton label="Nova movimentação" onClick={add} className="bg-brand text-on-brand hover:bg-brand-strong">
+          <IconButton label="Nova movimentação" onClick={add} className="fill !text-on-fill">
             <Plus className="size-5" />
           </IconButton>
         }
@@ -118,7 +119,7 @@ export default function InvestimentosPage() {
                 <h2 id="dist-h" className="text-sm font-semibold text-ink-2">
                   Distribuição da carteira
                 </h2>
-                <p className="num truncate text-2xl font-bold tracking-tight">{formatMoney(total)}</p>
+                <p className="num truncate text-2xl font-medium tracking-tight">{formatMoney(total)}</p>
               </div>
               <select
                 className="field min-h-11 w-auto shrink-0 rounded-full py-0 pl-4 text-sm"
@@ -158,7 +159,7 @@ export default function InvestimentosPage() {
 
           <section aria-labelledby="ativos-h">
             <div className="mb-2 flex items-center justify-between">
-              <h2 id="ativos-h" className="text-lg font-bold">
+              <h2 id="ativos-h" className="text-lg font-medium">
                 Seus investimentos
               </h2>
               <button type="button" onClick={() => setEditingAsset("new")} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand">
@@ -197,7 +198,7 @@ export default function InvestimentosPage() {
 
           <section aria-labelledby="mov-h">
             <div className="mb-2 flex items-center justify-between gap-2">
-              <h2 id="mov-h" className="text-lg font-bold">
+              <h2 id="mov-h" className="text-lg font-medium">
                 Últimas movimentações
               </h2>
               <select
@@ -232,7 +233,7 @@ export default function InvestimentosPage() {
                       className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left hover:bg-surface-2"
                     >
                       <span
-                        className="flex size-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold"
+                        className="flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-medium"
                         style={{ background: `color-mix(in oklab, ${color} 18%, transparent)`, color }}
                         aria-hidden
                       >
@@ -353,11 +354,11 @@ function AssetForm({
   return (
     <form onSubmit={submit} className="space-y-4">
       {asset ? (
-        <div className="flex items-center justify-between rounded-xl bg-surface-2 p-3">
+        <div className="flex items-center justify-between rounded-2xl bg-surface-2 p-3">
           <span className="text-sm text-ink-2">
             Valor hoje <strong className="num block text-base text-ink">{formatMoney(value)}</strong>
           </span>
-          <Button type="button" variant="secondary" className="min-h-11 bg-surface" onClick={() => onMove(asset.id)}>
+          <Button type="button" variant="secondary" className="min-h-11" onClick={() => onMove(asset.id)}>
             <Plus className="size-4" /> Movimentar
           </Button>
         </div>

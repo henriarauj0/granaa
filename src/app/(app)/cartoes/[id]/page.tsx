@@ -5,22 +5,15 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { CardForm } from "@/components/card-form";
+import { INVOICE_STATUS } from "@/components/card-invoice";
 import { useData } from "@/components/data-provider";
 import { TransactionRow } from "@/components/transaction-row";
 import { Badge, Button, EmptyState, ErrorBox, Field, IconButton, MoneyInput, PageHeader, Sheet } from "@/components/ui";
 import { createTransaction, deleteCard, setCardArchived } from "@/lib/api";
 import { addMonths, fullDate, monthLabel, today } from "@/lib/dates";
-import { currentInvoiceMonth, invoiceSummary, type InvoiceStatus } from "@/lib/finance";
+import { currentInvoiceMonth, invoiceSummary } from "@/lib/finance";
 import { formatMoney } from "@/lib/money";
 import type { CreditCard } from "@/lib/types";
-
-const STATUS: Record<InvoiceStatus, { label: string; tone: "neutral" | "good" | "warning" | "danger" }> = {
-  aberta: { label: "Aberta", tone: "neutral" },
-  futura: { label: "Futura", tone: "neutral" },
-  fechada: { label: "Fechada", tone: "warning" },
-  vencida: { label: "Vencida", tone: "danger" },
-  paga: { label: "Paga", tone: "good" },
-};
 
 export default function CartaoPage() {
   const { id } = useParams<{ id: string }>();
@@ -46,7 +39,7 @@ function CardDetail({ card }: { card: CreditCard }) {
 
   const inv = useMemo(() => invoiceSummary(card, month, transactions), [card, month, transactions]);
   const payments = transactions.filter((t) => t.kind === "card_payment" && t.card_id === card.id && t.invoice_month === month);
-  const status = STATUS[inv.status];
+  const status = INVOICE_STATUS[inv.status];
 
   async function toggleArchive() {
     try {
@@ -78,6 +71,7 @@ function CardDetail({ card }: { card: CreditCard }) {
       <PageHeader
         title={card.name}
         back="/cartoes"
+        eye
         subtitle={`Fecha dia ${card.closing_day} · vence dia ${card.due_day}`}
         action={
           <IconButton label="Editar cartão" onClick={() => setEditing(true)}>
@@ -86,7 +80,7 @@ function CardDetail({ card }: { card: CreditCard }) {
         }
       />
 
-      <div className="flex items-center justify-between rounded-full bg-surface-2 p-1">
+      <div className="glass-round flex items-center justify-between rounded-full p-1">
         <IconButton label="Fatura anterior" onClick={() => setMonth(addMonths(month, -1))}>
           <ChevronLeft className="size-5" />
         </IconButton>
@@ -100,7 +94,7 @@ function CardDetail({ card }: { card: CreditCard }) {
         <div className="flex items-start justify-between">
           <div>
             <p className="text-sm text-muted">Total da fatura</p>
-            <p className="num text-3xl font-bold">{formatMoney(inv.total)}</p>
+            <p className="num text-3xl font-medium tracking-tight">{formatMoney(inv.total)}</p>
           </div>
           <Badge tone={status.tone}>{status.label}</Badge>
         </div>
@@ -136,7 +130,7 @@ function CardDetail({ card }: { card: CreditCard }) {
       <ErrorBox>{error}</ErrorBox>
 
       <section className="mt-6">
-        <h2 className="mb-2 text-lg font-bold">Compras</h2>
+        <h2 className="mb-2 text-lg font-medium">Compras</h2>
         <div className="card p-1.5">
           {inv.items.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted">Nenhuma compra nesta fatura.</p>
@@ -148,7 +142,7 @@ function CardDetail({ card }: { card: CreditCard }) {
 
       {payments.length > 0 ? (
         <section className="mt-6">
-          <h2 className="mb-2 text-lg font-bold">Pagamentos</h2>
+          <h2 className="mb-2 text-lg font-medium">Pagamentos</h2>
           <div className="card p-1.5">
             {payments.map((t) => (
               <TransactionRow key={t.id} t={t} showDate />

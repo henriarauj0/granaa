@@ -36,10 +36,11 @@ export default function ContasPage() {
     <>
       <PageHeader
         title="Contas"
+        eye
         back="/mais"
         subtitle={`Saldo total: ${formatMoney(total)}`}
         action={
-          <IconButton label="Nova conta" onClick={() => setEditing("new")} className="bg-surface-2">
+          <IconButton label="Nova conta" onClick={() => setEditing("new")} className="fill shrink-0 !text-on-fill">
             <Plus className="size-5" />
           </IconButton>
         }

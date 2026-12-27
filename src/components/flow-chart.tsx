@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { monthLabel, shortMonth } from "@/lib/dates";
 import { niceMax, type MonthFlow } from "@/lib/investments";
-import { formatMoney } from "@/lib/money";
+import { axisNumber, formatMoney } from "@/lib/money";
+import { barGradient } from "./ui";
 
-const compact = new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 });
 const HEIGHT = 150;
 
 /** Barras agrupadas de aportes e resgates por mês. Tocar num mês mostra os valores. */
@@ -35,7 +35,7 @@ export function FlowChart({ flows }: { flows: MonthFlow[] }) {
         <div className="relative w-10 shrink-0 text-micro text-muted" style={{ height: HEIGHT }} aria-hidden>
           {ticks.map((t) => (
             <span key={t.top} className="num absolute right-2 -translate-y-1/2" style={{ top: t.top }}>
-              {compact.format(t.value)}
+              {axisNumber(t.value)}
             </span>
           ))}
         </div>
@@ -59,8 +59,8 @@ export function FlowChart({ flows }: { flows: MonthFlow[] }) {
                   className={`flex flex-1 flex-col items-center rounded-lg ${on ? "bg-surface-2" : ""}`}
                 >
                   <span className="flex items-end gap-0.5" style={{ height: HEIGHT }}>
-                    <span className="w-3 rounded-t bg-brand sm:w-4" style={{ height: h(f.aportes) }} />
-                    <span className="w-3 rounded-t bg-expense sm:w-4" style={{ height: h(f.resgates) }} />
+                    <span className="pill-grow w-3 rounded-full sm:w-4" style={{ height: h(f.aportes), background: barGradient(undefined, 0) }} />
+                    <span className="pill-grow w-3 rounded-full sm:w-4" style={{ height: h(f.resgates), background: barGradient("var(--expense)", 0) }} />
                   </span>
                   <span className={`py-1.5 text-xs ${on ? "font-semibold text-ink" : "text-muted"}`}>{shortMonth(f.month)}</span>
                 </button>

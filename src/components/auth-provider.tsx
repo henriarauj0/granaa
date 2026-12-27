@@ -3,6 +3,7 @@
 import type { Session } from "@supabase/supabase-js";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
+import { syncThemeColor } from "@/lib/theme";
 
 interface AuthState {
   session: Session | null;
@@ -20,6 +21,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loading: supabaseConfigured,
     recovering: false,
   });
+
+  // o HTML sai com a cor de status do tema escuro; no claro, corrige ao abrir
+  useEffect(syncThemeColor, []);
 
   useEffect(() => {
     if (!supabaseConfigured) return;

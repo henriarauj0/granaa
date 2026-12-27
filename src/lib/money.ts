@@ -1,9 +1,41 @@
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const plain = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export function formatMoney(value: number): string {
+const HIDDEN = "R$ ••••";
+// Ocultar valores (o olho no topo das telas). Fica aqui, e não em cada tela, para
+// nenhum valor em reais escapar: tudo que o app mostra passa por estas funções.
+// Quem muda isto é o DataProvider, que também redesenha as telas.
+let hidden = false;
+const HIDDEN_KEY = "granaa-ocultar-valores";
+
+/** Lê a escolha guardada no aparelho e já a aplica. */
+export function restoreMoneyHidden(): boolean {
+  try {
+    hidden = localStorage.getItem(HIDDEN_KEY) === "1";
+  } catch {
+    hidden = false;
+  }
+  return hidden;
+}
+
+export function setMoneyHidden(value: boolean) {
+  hidden = value;
+  try {
+    if (value) localStorage.setItem(HIDDEN_KEY, "1");
+    else localStorage.removeItem(HIDDEN_KEY);
+  } catch {
+    // sem armazenamento: vale até fechar o app
+  }
+}
+
+/** Valor em reais mesmo com os valores ocultos: arquivos exportados e mensagens de erro. */
+export function exactMoney(value: number): string {
   // evita "-R$ 0,00"
   return brl.format(Math.abs(value) < 0.005 ? 0 : value);
+}
+
+export function formatMoney(value: number): string {
+  return hidden ? HIDDEN : exactMoney(value);
 }
 
 const whole = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
@@ -11,11 +43,19 @@ const short = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL
 
 /** Reais sem centavos, para resumos compactos. */
 export function wholeMoney(value: number): string {
-  return whole.format(Math.round(value));
+  return hidden ? HIDDEN : whole.format(Math.round(value));
+}
+
+const axis = new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 });
+
+/** Número curto dos eixos dos gráficos ("1,5 mil"). */
+export function axisNumber(value: number): string {
+  return hidden ? "•••" : axis.format(value);
 }
 
 /** Valor que cabe no miolo da rosca: sem centavos acima de mil, abreviado acima de um milhão. */
 export function centerMoney(value: number): string {
+  if (hidden) return HIDDEN;
   if (value >= 1_000_000) return short.format(value);
   if (value >= 1_000) return wholeMoney(value);
   return formatMoney(value);

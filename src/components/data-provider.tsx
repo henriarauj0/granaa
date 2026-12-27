@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { listSharedWithMe, materializeRecurring, setLedgerOwner, type SharedLedger } from "@/lib/api";
+import { restoreMoneyHidden, setMoneyHidden } from "@/lib/money";
 import { getSupabase } from "@/lib/supabase";
 import type {
   Account,
@@ -53,6 +54,9 @@ interface DataState extends AppData {
   loading: boolean;
   error: string | null;
   reload: () => Promise<void>;
+  /** valores em reais trocados por "••••" no app todo */
+  valuesHidden: boolean;
+  toggleValues: () => void;
   categoryById: Map<string, Category>;
   accountById: Map<string, Account>;
   cardById: Map<string, CreditCard>;
@@ -209,6 +213,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [valuesHidden, setValuesHidden] = useState(restoreMoneyHidden);
   // dono pedido pela troca de finanças, antes de a carga confirmar o acesso
   const wantedOwner = useRef<string | null>(null);
 
@@ -256,6 +261,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
     [userId, reload],
   );
 
+  const toggleValues = useCallback(() => {
+    setMoneyHidden(!valuesHidden);
+    setValuesHidden(!valuesHidden);
+  }, [valuesHidden]);
+
   const value = useMemo<DataState>(
     () => ({
       ...data,
@@ -265,11 +275,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
       loading,
       error,
       reload,
+      valuesHidden,
+      toggleValues,
       categoryById: new Map(data.categories.map((c) => [c.id, c])),
       accountById: new Map(data.accounts.map((a) => [a.id, a])),
       cardById: new Map(data.cards.map((c) => [c.id, c])),
     }),
-    [data, ready, ledger, switchLedger, loading, error, reload],
+    [data, ready, ledger, switchLedger, loading, error, reload, valuesHidden, toggleValues],
   );
 
   return <DataContext value={value}>{children}</DataContext>;

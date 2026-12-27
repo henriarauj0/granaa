@@ -27,9 +27,9 @@ O Granaa é um aplicativo web que pode ser instalado na tela inicial do celular,
 
 **Limites por categoria.** Ao editar uma categoria de despesa, defina um limite por mês. O início mostra o andamento de cada limite, avisa a partir de 80% e quando passar do valor, e lista os vencimentos dos próximos dez dias.
 
-**Cartões de crédito.** Informe os dias de fechamento e de vencimento, e o Granaa coloca cada compra na fatura certa. Compras parceladas, em até 24 vezes, são distribuídas automaticamente pelas faturas seguintes. A fatura mostra a situação (aberta, fechada, vencida ou paga), permite registrar o pagamento e acompanha o limite disponível.
+**Cartões de crédito.** Informe os dias de fechamento e de vencimento, e o Granaa coloca cada compra na fatura certa. Compras parceladas, em até 24 vezes, são distribuídas automaticamente pelas faturas seguintes. A fatura mostra a situação (aberta, fechada, vencida ou paga), permite registrar o pagamento e acompanha o limite disponível. A tela tem três abas: faturas (em lista ou calendário), compras parceladas em aberto e limites.
 
-**Metas.** Defina um valor-alvo e, se quiser, um prazo. O app mostra o progresso e quanto acumular por mês para chegar lá. A meta é um parâmetro de acompanhamento: você informa o valor acumulado, que pode estar distribuído em várias contas e investimentos.
+**Metas.** Crie a meta em cinco passos, a partir de uma sugestão pronta ou do zero, com um valor-alvo e, se quiser, um prazo. O app mostra o progresso e quanto acumular por mês para chegar lá. A meta é um parâmetro de acompanhamento: você informa o valor acumulado, que pode estar distribuído em várias contas e investimentos.
 
 **Importação de extratos.** Importe arquivos OFX, CSV ou Excel 97-2003 (.xls) exportados pelo banco. Antes de salvar, o app mostra uma prévia em que você confere cada linha. Ele também:
 
@@ -41,7 +41,9 @@ O Granaa é um aplicativo web que pode ser instalado na tela inicial do celular,
 
 O arquivo é lido no próprio aparelho. Só os lançamentos que você confirmar são enviados ao banco de dados.
 
-**Painel inicial.** Saldo total, receitas e despesas do mês, faturas abertas, gastos por categoria, metas e últimos lançamentos. Ao tocar numa categoria, o painel lista os lançamentos que formam aquele total, do maior para o menor, e leva à tela de lançamentos já filtrada pela categoria e pelo mês.
+**Painel inicial.** O topo mostra o total de gastos da semana, do mês ou do ano, quanto ele representa do que entrou e a comparação com o período anterior até o mesmo dia. Abaixo ficam o gasto médio por dia, o que sobrou, as contas fixas, o uso dos limites, as faturas de cada cartão, um resumo do período feito por regras fixas (sem inteligência artificial), os vencimentos, os últimos lançamentos e as metas. O sino reúne os avisos de vencimento e de limite, e o olho oculta todos os valores da tela.
+
+**Gastos.** Em **Ver tudo**, no início, um gráfico de barras mostra os gastos por semana, mês, seis meses ou ano, com os principais estabelecimentos e a participação de cada categoria. Tocar numa categoria lista os lançamentos que formam o total.
 
 **Investimentos.** Cadastre cada investimento com a classe (renda fixa, Tesouro Direto, ações, fundos imobiliários, ETFs e exterior, fundos, previdência, criptomoedas ou outros) e o valor de hoje, e registre aportes, resgates e atualizações de saldo. A tela mostra o patrimônio, a maior posição, o aporte médio mensal dos últimos 12 meses, a distribuição da carteira por ativo ou por classe e um gráfico de aportes e resgates dos últimos seis meses. O valor de cada investimento parte do último saldo informado, somando os aportes e subtraindo os resgates feitos depois dele. Os investimentos não movimentam as contas nem entram nas despesas.
 
@@ -49,11 +51,11 @@ O arquivo é lido no próprio aparelho. Só os lançamentos que você confirmar 
 
 **Exportação para planilha.** Na tela de lançamentos, o botão **Exportar planilha** gera um arquivo .xlsx com o que está na tela (mês e filtros aplicados) ou com todo o histórico. A planilha tem duas abas: a lista de lançamentos, com data, descrição, tipo, categoria, conta ou cartão, parcela, valor e observações, e um resumo com receitas, despesas, resultado e gastos por categoria. O arquivo é gerado no próprio aparelho e abre no Excel, no Google Planilhas e no Numbers.
 
-**Aparência.** Em **Mais → Aparência**, escolha o tema claro, o escuro (fundo preto com destaques em verde) ou o automático, que segue a configuração do aparelho. A escolha fica salva no aparelho.
+**Aparência.** O tema padrão é o escuro, em verde profundo com superfícies de vidro. Em **Mais → Aparência**, escolha também o claro ou o automático, que segue a configuração do aparelho. A escolha fica salva no aparelho.
 
 **Ícones.** Categorias, contas, cartões e metas podem ter um ícone escolhido numa galeria (casa, mercado, avião, remédio, cofrinho e outros). Sem escolha, o app sugere um ícone pelo nome. O ícone aparece no círculo de cada lançamento, no lugar da inicial da categoria.
 
-**Gráficos.** Os gastos por categoria aparecem num gráfico de rosca no painel inicial e na tela de lançamentos. Tocar numa fatia abre a categoria no painel ou filtra a lista de lançamentos.
+**Gráficos.** Os gastos por categoria aparecem num gráfico de rosca nas telas de gastos e de lançamentos. Tocar numa fatia abre a categoria ou filtra a lista de lançamentos.
 
 <p align="center">
   <img src="docs/telas/novo-lancamento.png" width="230" alt="Novo lançamento parcelado no cartão">

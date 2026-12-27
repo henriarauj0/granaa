@@ -73,7 +73,7 @@ export function Toaster() {
   return (
     <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-28 z-50 flex justify-center px-4">
       {message ? (
-        <p key={message.id} className="toast-in flex items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-sm font-medium text-bg shadow-lg">
+        <p key={message.id} className="toast-in flex items-center gap-2 rounded-full glass px-4 py-2.5 text-sm font-medium text-ink">
           <Check className="size-4 shrink-0" aria-hidden /> {message.text}
         </p>
       ) : null}

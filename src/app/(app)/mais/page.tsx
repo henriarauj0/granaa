@@ -56,7 +56,7 @@ export default function MaisPage() {
       <div className="card divide-y divide-line overflow-hidden">
         {LINKS.map(({ href, label, text, icon: Icon }) => (
           <Link key={href} href={href} className="flex items-center gap-3 p-4 hover:bg-surface-2">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-brand-soft text-brand">
+            <span className="flex size-10 items-center justify-center rounded-full bg-brand-soft text-brand">
               <Icon className="size-5" />
             </span>
             <span className="flex-1">
@@ -69,13 +69,13 @@ export default function MaisPage() {
       </div>
 
       <section className="card mt-6 p-5">
-        <h2 className="mb-1 font-bold">Aparência</h2>
+        <h2 className="mb-1 font-medium">Aparência</h2>
         <p className="mb-4 text-sm text-muted">No automático, o app segue o modo claro ou escuro do aparelho.</p>
         <ThemePicker />
       </section>
 
       <section className="card mt-6 p-5">
-        <h2 className="mb-1 font-bold">Seu perfil</h2>
+        <h2 className="mb-1 font-medium">Seu perfil</h2>
         <p className="mb-4 text-sm text-muted">{session?.user.email}</p>
         <form onSubmit={saveName} className="space-y-3">
           <Field label="Nome">{(id) => <input id={id} className="field" value={name} onChange={(e) => setName(e.target.value)} />}</Field>

@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Controle de gastos, cartões e metas de economia.",
     start_url: "/inicio",
     display: "standalone",
-    background_color: "#f4f5f1",
-    theme_color: "#0b6b45",
+    background_color: "#030c08",
+    theme_color: "#030c08",
     lang: "pt-BR",
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },

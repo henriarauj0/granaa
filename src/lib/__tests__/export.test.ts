@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { exportTransactions, kindLabel, signedAmount, transactionsSheets } from "../export/transactions";
 import { buildXlsx, columnName, excelDate } from "../export/xlsx";
 import { crc32 } from "../export/zip";
-import { categoryItems, expensesByCategory } from "../finance";
+import { categoryItems, categoryTotals } from "../finance";
 import type { Account, Category, CreditCard, Transaction } from "../types";
 
 const tx = (p: Partial<Transaction>): Transaction => ({
@@ -145,20 +145,19 @@ describe("detalhe dos gastos por categoria", () => {
     tx({ date: "2026-11-02", amount: 300, category_id: "sau" }),
     tx({ date: "2026-11-08", kind: "income", amount: 30, category_id: "sau", card_id: "c1" }),
     tx({ date: "2026-11-09", kind: "income", amount: 1000, category_id: "sau" }),
-    tx({ date: "2026-10-30", amount: 200, category_id: "sau" }),
     tx({ date: "2026-11-03", amount: 15 }),
   ];
 
   it("lista os lançamentos que formam o total, do maior para o menor", () => {
-    const items = categoryItems(list, "2026-11-01", "sau");
+    const items = categoryItems(list, "sau");
     expect(items.map((t) => t.amount)).toEqual([300, 80, 30]);
-    const total = expensesByCategory(list, [], "2026-11-01").find((r) => r.key === "sau")!;
+    const total = categoryTotals(list, []).find((r) => r.key === "sau")!;
     expect(total.total).toBe(350);
     expect(total.count).toBe(items.length);
   });
 
   it("agrupa os lançamentos sem categoria", () => {
-    expect(categoryItems(list, "2026-11-01", "none").map((t) => t.amount)).toEqual([15]);
+    expect(categoryItems(list, "none").map((t) => t.amount)).toEqual([15]);
   });
 });
 

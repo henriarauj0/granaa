@@ -1,4 +1,4 @@
-import { addMonths, daysInMonth, monthKey, parts, today, withDay } from "./dates";
+import { addMonths, monthKey, parts, today, withDay } from "./dates";
 import { cents } from "./money";
 import type { Account, Category, CreditCard, Transaction } from "./types";
 
@@ -171,60 +171,6 @@ export function monthSummary(transactions: Transaction[], month: string): MonthS
   return periodSummary(transactions.filter((t) => monthKey(t.date) === month));
 }
 
-export interface MonthSpending {
-  /** gastos do mês inteiro: despesas em conta e no cartão (pela data da compra), menos estornos */
-  total: number;
-  /** quantas despesas entraram no mês */
-  count: number;
-  /** média por dia até hoje (mês atual) ou no mês inteiro (meses passados); null em meses futuros */
-  dailyAverage: number | null;
-  /**
-   * Diferença para o mês anterior (positiva = gastou mais). No mês atual compara
-   * só até o mesmo dia (`upToDay`), para não pôr meio mês contra um mês inteiro.
-   * null quando o mês anterior não tem gastos para comparar.
-   */
-  comparison: { previousMonth: string; diff: number; percent: number; upToDay: number | null } | null;
-}
-
-/** Resumo dos gastos de um mês para o painel inicial. `now` é a data de hoje ("YYYY-MM-DD"). */
-export function monthSpending(transactions: Transaction[], month: string, now: string = today()): MonthSpending {
-  const thisMonth = monthKey(now);
-  const isCurrent = month === thisMonth;
-  const isFuture = month > thisMonth;
-  const day = parts(now).day;
-  const previousMonth = addMonths(month, -1);
-
-  let total = 0;
-  let toDate = 0;
-  let count = 0;
-  let previous = 0;
-  let previousToDate = 0;
-  for (const t of transactions) {
-    const key = monthKey(t.date);
-    const w = expenseWeight(t);
-    if (key === month) {
-      total += w;
-      if (t.date <= now) toDate += w;
-      if (t.kind === "expense") count += 1;
-    } else if (key === previousMonth) {
-      previous += w;
-      if (parts(t.date).day <= day) previousToDate += w;
-    }
-  }
-
-  const { year, month: m } = parts(month);
-  const dailyAverage = isFuture ? null : cents(isCurrent ? toDate / day : total / daysInMonth(year, m));
-
-  const current = isCurrent ? toDate : total;
-  const base = isCurrent ? previousToDate : previous;
-  const comparison =
-    base > 0.004
-      ? { previousMonth, diff: cents(current - base), percent: (current - base) / base, upToDay: isCurrent ? day : null }
-      : null;
-
-  return { total: cents(total), count, dailyAverage, comparison };
-}
-
 /**
  * Quanto o lançamento pesa nos gastos por categoria: despesas somam,
  * estornos no cartão abatem e o resto (receitas, transferências e
@@ -311,24 +257,13 @@ export function categoryTotals(transactions: Transaction[], categories: Category
   return rows.map((r) => ({ ...r, share: sum > 0 ? r.total / sum : 0 }));
 }
 
-export function expensesByCategory(
-  transactions: Transaction[],
-  categories: Category[],
-  month: string,
-): CategoryTotal[] {
-  return categoryTotals(
-    transactions.filter((t) => monthKey(t.date) === month),
-    categories,
-  );
-}
-
 /**
- * Lançamentos que formam o total de uma categoria no mês, do maior para o
+ * Lançamentos que formam o total de uma categoria no período, do maior para o
  * menor valor. Inclui os estornos no cartão, que aparecem por último.
  */
-export function categoryItems(transactions: Transaction[], month: string, key: string): Transaction[] {
+export function categoryItems(transactions: Transaction[], key: string): Transaction[] {
   return transactions
-    .filter((t) => monthKey(t.date) === month && categoryKey(t) === key && expenseWeight(t) !== 0)
+    .filter((t) => categoryKey(t) === key && expenseWeight(t) !== 0)
     .sort((a, b) => expenseWeight(b) - expenseWeight(a) || b.date.localeCompare(a.date));
 }
 
